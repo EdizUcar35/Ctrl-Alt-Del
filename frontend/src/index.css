@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+/* Renk ve yazı tipi tek yerde: tüm ekranlar bu değişkenleri kullanır */
+@theme {
+  --font-sans: "Lexend", system-ui, sans-serif; /* okuma kolaylığı için tasarlanmış font */
+  --color-paper: #f6f8fb;
+  --color-ink: #1f2a37;
+  --color-brand: #3b4cca;   /* ana eylemler */
+  --color-signal: #f2b134;  /* "analoji burada ayrılıyor" vurgusu */
+  --color-good: #2f9e6e;
+  --color-bad: #d64545;
+}
+body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); }
+:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
