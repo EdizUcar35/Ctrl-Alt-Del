@@ -1,12 +1,32 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api, MOCK } from './api.js'
 import Learn from './screens/Learn.jsx'
 import Profile from './screens/Profile.jsx'
 import Teacher from './screens/Teacher.jsx'
+import { A11yProvider } from './a11y.jsx'
+import A11yPanel from './A11yPanel.jsx'
+import { ageGroup, gradeLabel } from './ageProfiles.mjs'
 
 const TABS = [['learn', 'Öğren'], ['profile', 'Profilim'], ['teacher', 'Öğretmen paneli']]
 
+const THEME_KEY = 'ctrl-alt-del-theme'
+
+function initialTheme() {
+  try {
+    const saved = window.localStorage.getItem(THEME_KEY)
+    if (saved === 'light' || saved === 'dark') return saved
+  } catch { /* Storage may be disabled. */ }
+  return 'light'
+}
+
 export default function App() {
+  const [theme, setTheme] = useState(initialTheme)
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try { window.localStorage.setItem(THEME_KEY, theme) } catch { /* Theme still works for this visit. */ }
+  }, [theme])
+
   const [students, setStudents] = useState(null)
   const [error, setError] = useState(null)
   const [student, setStudent] = useState(null)
@@ -14,6 +34,10 @@ export default function App() {
   const [reload, setReload] = useState(0)
   const [learningBusy, setLearningBusy] = useState(false)
   const profileNotice = useRef(null)
+  useLayoutEffect(() => {
+    document.documentElement.dataset.age = tab === 'teacher' ? 'default' : ageGroup(student?.grade)
+    return () => { delete document.documentElement.dataset.age }
+  }, [student?.grade, tab])
 
   useEffect(() => {
     if (tab === 'profile' && !student) profileNotice.current?.focus()
@@ -35,6 +59,7 @@ export default function App() {
   }, [])
 
   return (
+    <A11yProvider key={student?.id ?? 'misafir'} studentId={student?.id}>
     <div className="app-shell">
       <a className="skip-link" href="#main-content">İçeriğe geç</a>
       <header className="app-header">
@@ -47,8 +72,22 @@ export default function App() {
             <button key={id} onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
               disabled={learningBusy && tab !== id} className={tab === id ? 'nav-active' : ''}>{label}</button>
           ))}
+          <A11yPanel student={student} />
+          <button type="button" className="theme-toggle"
+            aria-label={theme === 'dark' ? 'Açık moda geç' : 'Karanlık moda geç'}
+            title={theme === 'dark' ? 'Açık moda geç' : 'Karanlık moda geç'}
+            onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}>
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              {theme === 'dark' ? (
+                <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></>
+              ) : (
+                <path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z" />
+              )}
+            </svg>
+          </button>
         </nav>
       </header>
+      <div className="learning-path" aria-label="Öğrenme süreci"><span>01 · Analoji</span><span>02 · Kontrol sorusu</span><span>03 · Uyarlama</span></div>
       {MOCK && <p className="mock-notice" role="status">Geliştirme modu · Örnek veriler, gerçek agent yanıtı değildir.</p>}
       <main id="main-content" tabIndex={-1} className="main-content">
         {tab !== 'teacher' && !student && (
@@ -69,7 +108,6 @@ export default function App() {
                 <p className="eyebrow">Kişiselleştirilmiş öğrenme</p>
                 <h2 id="select-title">Zor geleni, tanıdık olanla öğren.</h2>
                 <p>İlgi alanların üzerinden yeni bir anlatım keşfet. Bir kontrol sorusuyla anlayıp anlamadığını birlikte görelim.</p>
-                <div className="hero-steps" aria-label="Öğrenme süreci"><span>01 · Analoji</span><span>02 · Kontrol sorusu</span><span>03 · Uyarlama</span></div>
               </div>
             )}
             <h3 className="section-title">{tab === 'profile' ? 'Hangi öğrencinin profili?' : 'Kim öğreniyor?'}</h3>
@@ -81,7 +119,7 @@ export default function App() {
               {students?.map(s => (
                 <button key={s.id} onClick={() => setStudent(s)} className="student-card">
                   <span className="avatar" aria-hidden="true">{s.name?.[0] || '?'}</span>
-                  <span className="min-w-0"><strong>{s.name}</strong><span className="muted block text-sm">{s.grade}. sınıf</span><span className="interest-list">{s.interests?.length ? s.interests.join(' · ') : 'İlgi alanı eklenebilir'}</span></span>
+                  <span className="min-w-0"><strong>{s.name}</strong><span className="muted block text-sm">{gradeLabel(s.grade)}</span><span className="interest-list">{s.interests?.length ? s.interests.join(' · ') : 'İlgi alanı eklenebilir'}</span></span>
                   <span className="card-arrow" aria-hidden="true">→</span>
                 </button>
               ))}
@@ -100,5 +138,6 @@ export default function App() {
       </main>
       <footer className="app-footer">Ctrl Alt Del <span>·</span> İlgi ve denemelerle uyarlama; tanı veya kalıcı öğrenme etiketi yok.</footer>
     </div>
+    </A11yProvider>
   )
 }

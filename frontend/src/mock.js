@@ -3,8 +3,10 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 let profiles
 function data() {
   return profiles ??= [
-    { id: 1, name: 'Deniz', grade: 7, interests: ['futbol', 'robotik'], preferences: { kisa_parcalar: true, ornekle_basla: true, sesli_okunsun: false } },
-    { id: 2, name: 'Elif', grade: 7, interests: ['müzik'], preferences: { kisa_parcalar: false, ornekle_basla: true, sesli_okunsun: true } },
+    { id: 1, name: 'Ada (demo)', grade: 3, interests: ['hayvanlar', 'oyun parkı', 'çizim'], preferences: { kisa_parcalar: true, ornekle_basla: true, sesli_okunsun: true } },
+    { id: 2, name: 'Elif (demo)', grade: 8, interests: ['futbol', 'koşu', 'spor'], preferences: { kisa_parcalar: true, ornekle_basla: true, sesli_okunsun: false } },
+    { id: 3, name: 'Deniz (demo)', grade: 11, interests: ['fizik', 'basit makineler', 'robotik'], preferences: { kisa_parcalar: true, ornekle_basla: true, sesli_okunsun: false } },
+    { id: 4, name: 'Can (demo)', grade: 14, interests: ['müzik', 'gitar', 'ses kaydı'], preferences: { kisa_parcalar: false, ornekle_basla: false, sesli_okunsun: false } },
   ]
 }
 export const students = async () => data().map(s => structuredClone(s))
