@@ -3,6 +3,8 @@ import { api, MOCK } from './api.js'
 import Learn from './screens/Learn.jsx'
 import Profile from './screens/Profile.jsx'
 import Teacher from './screens/Teacher.jsx'
+import { A11yProvider } from './a11y.jsx'
+import A11yPanel from './A11yPanel.jsx'
 
 const TABS = [['learn', 'Öğren'], ['profile', 'Profilim'], ['teacher', 'Öğretmen paneli']]
 
@@ -52,6 +54,7 @@ export default function App() {
   }, [])
 
   return (
+    <A11yProvider key={student?.id ?? 'misafir'} studentId={student?.id}>
     <div className="app-shell">
       <a className="skip-link" href="#main-content">İçeriğe geç</a>
       <header className="app-header">
@@ -64,6 +67,7 @@ export default function App() {
             <button key={id} onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
               disabled={learningBusy && tab !== id} className={tab === id ? 'nav-active' : ''}>{label}</button>
           ))}
+          <A11yPanel student={student} />
           <button type="button" className="theme-toggle"
             aria-label={theme === 'dark' ? 'Açık moda geç' : 'Karanlık moda geç'}
             title={theme === 'dark' ? 'Açık moda geç' : 'Karanlık moda geç'}
@@ -78,6 +82,7 @@ export default function App() {
           </button>
         </nav>
       </header>
+      <div className="learning-path" aria-label="Öğrenme süreci"><span>01 · Analoji</span><span>02 · Kontrol sorusu</span><span>03 · Uyarlama</span></div>
       {MOCK && <p className="mock-notice" role="status">Geliştirme modu · Örnek veriler, gerçek agent yanıtı değildir.</p>}
       <main id="main-content" tabIndex={-1} className="main-content">
         {tab !== 'teacher' && !student && (
@@ -98,7 +103,6 @@ export default function App() {
                 <p className="eyebrow">Kişiselleştirilmiş öğrenme</p>
                 <h2 id="select-title">Zor geleni, tanıdık olanla öğren.</h2>
                 <p>İlgi alanların üzerinden yeni bir anlatım keşfet. Bir kontrol sorusuyla anlayıp anlamadığını birlikte görelim.</p>
-                <div className="hero-steps" aria-label="Öğrenme süreci"><span>01 · Analoji</span><span>02 · Kontrol sorusu</span><span>03 · Uyarlama</span></div>
               </div>
             )}
             <h3 className="section-title">{tab === 'profile' ? 'Hangi öğrencinin profili?' : 'Kim öğreniyor?'}</h3>
@@ -129,5 +133,6 @@ export default function App() {
       </main>
       <footer className="app-footer">Ctrl Alt Del <span>·</span> İlgi ve denemelerle uyarlama; tanı veya kalıcı öğrenme etiketi yok.</footer>
     </div>
+    </A11yProvider>
   )
 }

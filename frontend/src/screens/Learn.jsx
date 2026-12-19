@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAgentStream } from '../useAgentStream.js'
 import { agentSteps } from '../streamProtocol.mjs'
+import { useA11y } from '../a11y.jsx'
 
 const STEP = {
   get_profile: 'Profilin okunuyor', retrieve_curriculum: 'Konunun kazanımları getiriliyor',
@@ -14,6 +15,9 @@ const stopSpeech = () => { if (canSpeak()) window.speechSynthesis.cancel() }
 export default function Learn({ student, active = true, onBusy, onSwitch }) {
   const { events, busy, phase, error, send, reset, cancel } = useAgentStream(student.id)
   const [text, setText] = useState('')
+  const { prefs } = useA11y()
+  const [showSteps, setShowSteps] = useState(false)
+  useEffect(() => { setShowSteps(false) }, [prefs.calm])
   const spoken = useRef(0)
   const inputRef = useRef(null)
   const awaitingAnswer = phase === 'answer'
@@ -68,9 +72,10 @@ export default function Learn({ student, active = true, onBusy, onSwitch }) {
       </section>
       <aside className="agent-panel panel" aria-labelledby="agent-title">
         <p className="eyebrow">Şeffaf süreç</p><h3 id="agent-title">Agent adımları</h3><p className="muted text-sm">Sunucudan gelen araç çağrıları.</p>
-        {steps.length === 0 ? <p className="empty-state">Henüz adım yok. Bir konu gönderdiğinde burada görünecek.</p> : (
+        {prefs.calm && <button type="button" className="secondary-button agent-expand" aria-expanded={showSteps} onClick={() => setShowSteps(v => !v)}>{showSteps ? 'Adımları gizle' : 'Adımları göster'} ({steps.length})</button>}
+        {(!prefs.calm || showSteps) && (steps.length === 0 ? <p className="empty-state">Henüz adım yok. Bir konu gönderdiğinde burada görünecek.</p> : (
           <ol className="steps">{steps.map((s, i) => <li key={i}><span className={`step-icon ${s.done ? 'step-done' : ''}`} aria-hidden="true">{s.done ? '✓' : i + 1}</span><div className="min-w-0"><p className="step-title">{STEP[s.name] ?? s.name}</p><p className="muted text-xs">{s.status}</p>{s.summary && <p className="step-summary">{s.summary}</p>}</div></li>)}</ol>
-        )}
+        ))}
       </aside>
     </div>
   )
