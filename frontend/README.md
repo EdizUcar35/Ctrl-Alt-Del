@@ -72,3 +72,12 @@ Mock modunda herhangi bir konu ile örnek ders aç. Yanlış cevaplarda örnek a
 - [ ] Public repo, kök README şablonu, teslim formu, 5 dakikalık demo hazır. Resmi code freeze saatini organizasyondan teyit et (ilk rehber 19:00).
 
 Tasarım, tanı veya kalıcı öğrenme etiketi kullanmaz. Mevcut Lexend tercihi korunur; yüklenemediğinde sistem fontu kullanılır. Sınıf ölçümleri nedensellik iddiası değildir.
+
+## Görünüm, okuma ve yaş profilleri
+
+- Ay/güneş düğmesi açık ve siyaha yakın koyu tema arasında geçiş yapar; kayıtlı tercih yoksa açık tema kullanılır.
+- Aa (Görünüm ve okuma) panelinde okunaklı yazı, büyük yazı, sesli okuma, adım adım gösterim ve sakin görünüm tercihleri vardır. Öğrenci başına `localStorage` kullanılır; backend profiline yeni alan gönderilmez. Bunlar tanı veya öğrenme etiketi değildir.
+- Sınıf etiketi ve arayüz dili API'deki `grade` değerine göre değişir. Dört demo profilinin canlıda görünmesi backend seed güncellemesine bağlıdır. Yaşa göre AI anlatımı backend prompt'larının sorumluluğundadır. Yerel mock profilleri ve yanıtları sadece örnektir.
+- Sesli okuma tarayıcının konuşma motorunu kullanır; Türkçe sesin varlığı cihazdan cihaza değişir. Manuel Dinle ve adım adım gösterim açıkken otomatik okuma yapılmaz.
+- Kaldıraç çizimi sabit öğretim materyalidir, AI yanıtı değildir. Hareketi kullanıcı başlatır; sakin görünüm ve sistemin hareket azaltma ayarı hareketi engeller.
+- Ek testler: `node --test tests/a11y.test.mjs`. Tüm testler: `node --test tests/frontend.test.mjs tests/a11y.test.mjs`.

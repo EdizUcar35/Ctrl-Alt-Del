@@ -208,3 +208,9 @@ button:disabled { cursor: not-allowed; opacity: .56; }
 .stepwise-progress progress { flex: 1 1 100px; min-width: 0; height: 10px; accent-color: var(--color-brand); }
 .stepwise-parts { display: grid; gap: 10px; overflow-wrap: anywhere; }
 .stepwise-next { display: inline-block; margin: 10px 8px 0 0; }
+.lever-fig { margin: 0 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.lever-fig svg { display: block; width: 100%; max-width: 340px; margin: 8px auto; height: auto; }
+.lever-fig figcaption { color: var(--muted); font-size: .85rem; margin: 8px 0; }
+.lever-arm { transform-origin: 37px 134px; }
+.lever-arm.lifting { animation: lever-lift 2.6s ease-in-out 1; }
+@keyframes lever-lift { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-28deg); } }
