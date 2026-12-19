@@ -40,7 +40,11 @@ def _same_example(lesson, previous):
     return len(left & right) >= 4 and len(left & right) / len(left | right) >= 0.7
 
 
-def validate_lesson(lesson: Lesson, previous: Lesson | None):
+def validate_lesson(lesson: Lesson, previous: Lesson | None, *, grade=None):
+    if grade and grade >= 13 and len(lesson.text.split()) > 60:
+        raise LessonIssue(
+            "text alanını 60 kelimeye indir. Tek cümlelik tanımla başla, kısa bir örnek ver."
+        )
     if _words(lesson.limit) in {_words(lesson.text), _words(lesson.question)} or _words(
         lesson.limit
     ) in {"yok", "sinir yok", "siniri yok", "fark yok", "ayni şey"}:
@@ -75,8 +79,19 @@ def validate_lesson(lesson: Lesson, previous: Lesson | None):
         )
 
 
-def validate_feedback(review: Evaluation):
+def validate_feedback(review: Evaluation, *, answer="", question=""):
     """Notu kalite açısından denetle. Doğruluk kararını yalnızca model verir."""
+    if review.correct and answer:
+        reply = _words(answer)
+        claim, separator, reason = reply.partition(" çünkü ")
+        # Salt tekrar için yeniden değerlendirme iste. Puanı yerelde değiştirme.
+        if reply == _words(question) or (
+            separator and reason and set(reason.split()) <= set(claim.split())
+        ):
+            raise LessonIssue(
+                "Soru tekrarı veya döngüsel ifade bir gerekçe sunmuyor. "
+                "Ana fikri yeniden değerlendir ve eksikse tek ipucu ver."
+            )
     if not review.correct and _words(review.note) in {
         "konu dişi",
         "konu dişi cevap",

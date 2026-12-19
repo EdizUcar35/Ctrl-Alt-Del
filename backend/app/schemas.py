@@ -93,7 +93,7 @@ class Lesson(StrictModel):
     text: str = Field(
         min_length=20,
         max_length=3000,
-        description="Soru içermeyen, seçilen alana özgü somut analojili anlatım.",
+        description="İlk cümle sade tanım. Somut benzetme anlatımın en fazla yarısı olsun.",
     )
     limit: str = Field(
         min_length=5,
@@ -109,7 +109,9 @@ class Lesson(StrictModel):
 
 
 class Evaluation(StrictModel):
-    correct: bool
+    correct: bool = Field(
+        description="Yalnızca bilimsel ana fikir varsa doğru. Soru tekrarı ve döngüsel gerekçe yeterli değil."
+    )
     note: str = Field(
         min_length=3,
         max_length=500,

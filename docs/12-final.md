@@ -8,7 +8,9 @@ Yanlış cevap ver. Modelin değerlendirme ve kayıt çağrılarından sonra ayn
 
 ## Yeni ders geçmişten ne öğreniyor?
 
-Sunucu son sekiz denemede her ilgi alanı için doğruya artı, yanlışa eksi puan verir. En yeni denemenin ağırlığı 8, sekizincinin 1’dir. Alanlar bu puanla sıralanır. Son seçimi model yapar. Aynı zincirde kullanılan alanlar çıkarılır. İlgi alanları tükenirse günlük örnek alanları sunulur. Model yeniden eğitilmez. Başarı oranı nedensellik veya kalıcı öğrenme kanıtı değildir.
+Sunucu son sekiz denemede her ilgi alanı için doğruya artı, yanlışa eksi puan verir. En yeni denemenin ağırlığı 8, sekizincinin 1’dir. Alanlar bu puanla sıralanır. Son seçimi model yapar. Aynı zincirde kullanılan alanlar çıkarılır. Günlük örnekler ilk turdan itibaren seçilebilir. İlgi alanında doğal bir eşleşme yoksa model günlük bir örnek seçer. Ölçümlerde gerçekten seçilen alan kaydedilir.
+
+İlk cümlede tanım, ardından kısa bir benzetme istenir. Üniversite anlatımı 60 kelimeyi aşarsa yeniden üretilir. Bir soruyu aynen geri yazan veya “kas çeker çünkü kas” gibi döngüsel bir yanıt veren öğrenciye model doğru derse sunucu yeniden değerlendirme ister. Bir başka ifadeyle yapılan tekrarın anlaşılması, benzetmenin yapısal doğruluğu ve metnin en fazla yarısını kaplaması modelin talimatlara uymasına bağlıdır. Model yeniden eğitilmez. Başarı oranı nedensellik veya kalıcı öğrenme kanıtı değildir.
 
 ## Kanıtı nasıl tekrarlarız?
 

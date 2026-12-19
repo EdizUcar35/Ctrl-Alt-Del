@@ -756,3 +756,80 @@ class IntegrationTests(unittest.TestCase):
                     self.assertIn("tek ipucu ver", prompt)
                     if grade == 3:
                         self.assertNotIn("moment kolu", prompt)
+
+    def test_everyday_example_available_without_exhausting_interests(self):
+        def everyday(domain, example):
+            data = json.loads(lesson(example)["function"]["arguments"])
+            data["analogy_domain"] = domain
+            if domain == "kapı":
+                data["text"] = (
+                    "Dirsek ön kolun tek düzlemde bükülmesini sağlayan bir eklemdir. "
+                    "Kemikler birbirine göre belirli bir eksen çevresinde hareket eder. "
+                    "Bunu günlük hayattan bir örnekle anlatayım. Kapı da menteşe çevresinde döner."
+                )
+            return [call("generate_check_question", **data)]
+
+        self.responses = (
+            [start("fizik")[0], everyday("kapı", "fizik")]
+            + answer(False)
+            + [start("robotik")[0], everyday("makas", "basit makineler")]
+        )
+        initial = self.chat(student=3)
+        self.assertEqual(initial[-3]["analogy_domain"], "kapı")
+        retry = self.chat(initial[-2]["session_id"], "Bilmiyorum", student=3)
+        self.assertEqual(retry[-3]["analogy_domain"], "makas")
+        self.assertEqual(repo.history(3)[0]["analogy_domain"], "kapı")
+
+        def choices(index):
+            return self.requests[index]["tools"][0]["function"]["parameters"][
+                "properties"
+            ]["analogy_domain"]["enum"]
+
+        self.assertIn("gitar", choices(1))
+        self.assertIn("kapı", choices(1))
+        self.assertNotIn("kapı", choices(-1))
+
+    def test_university_long_draft_is_shortened_before_display(self):
+        self.responses = [
+            start("fizik")[0],
+            [lesson("fizik", text="uzun " * 61)],
+            [lesson("fizik")],
+        ]
+        self.client.patch("/api/students/3", json={"interests": ["fizik"]})
+        events = self.chat(student=3)
+        self.assertEqual(events[-2]["type"], "check_question")
+        self.assertNotIn("uzun uzun", str(events))
+        self.assertIn("60 kelime", self.requests[-1]["messages"][-1]["content"])
+
+    def test_question_echo_and_circular_claim_are_rechecked(self):
+        for reply in (None, "Kas çeker çünkü kas."):
+            self.responses = (
+                start("fizik") + [answer(True)[0]] + answer(False) + start("robotik")
+            )
+            initial = self.chat()[-2]
+            events = self.chat(initial["session_id"], reply or initial["question"])
+            scores = [e["correct"] for e in events if e["type"] == "evaluation"]
+            self.assertEqual(scores, [False])
+            self.assertEqual(events[-2]["type"], "check_question")
+        self.assertEqual([row["correct"] for row in repo.history(1)], [0, 0])
+
+    def test_child_can_express_core_idea_in_few_words(self):
+        draft = json.loads(lesson("fizik")["function"]["arguments"])
+        draft.update(
+            concept="Kemik dokusu",
+            analogy_domain="çizim",
+            text="Kemiğin canlıdır ve büyüyebilir. İçindeki hücreler yeni doku yapar. Yeni çizgilerle büyüyen bir resim düşün.",
+            limit="Resim kendi kendine büyüyemez.",
+            question="Kırılan bir kemik nasıl onarılabilir?",
+            rubric="Canlı dokunun kendini yenileyebilmesi.",
+        )
+        self.responses = [
+            start("fizik")[0],
+            [call("generate_check_question", **draft)],
+        ] + answer(True)
+        token = self.chat(student=4)[-2]["session_id"]
+        final = self.chat(token, "Canlı olduğu için yenilenir.", student=4)
+        self.assertTrue(final[-2]["correct"])
+        prompt = self.requests[-2]["messages"][0]["content"]
+        self.assertIn("ana fikir eksikse doğru sayma", prompt)
+        self.assertIn("Kemikle büyür", prompt)

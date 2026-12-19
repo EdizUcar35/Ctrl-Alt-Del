@@ -35,16 +35,33 @@ Yeniden anlatımda nesne, bağlam ve benzetilen ilişkiyi değiştir. Sadece kel
 Her benzetmeyi seçtiğin kavramın olgusuyla ve analoji sınırlarıyla karşılaştır.
 Benzetmeyi gerçek mekanizmayla karıştırma. Ölçüt ve açıklama aynı olguya dayanmalı.
 Öğrencinin istediği kavramı seç. Farklı konularda iskelet sistemine geri dön.
-İlgilerinden birini seçerek özgün, yaşa uygun kısa bir analoji kur. Tercihleri uygula.
+ANALOJİ KURALI:
+Önce kavramı tek, doğru ve sade bir cümleyle tanımla. Sonra nedenini açıkla.
+ornekle_basla açıksa da önce bu tanımı ver, örneği hemen ardından kullan.
+İlgi alanını yalnız gerçek bir yapısal benzerlik varsa seç. Geçmiş başarı bu şartı değiştirmez.
+Kaldıraçta dönme noktası, kol, kuvvetin uygulandığı yer ve yükü eşleştir.
+Gitar telinin titreşimini tork üreten kaldıraç gibi sunma. Bir parçanın hangi
+yönden benzediğini söyle, farklı kaldıraç türlerinin aynı olduğunu iddia etme.
+Doğal eşleşme yoksa ilgi alanını zorlama. İzinli günlük örneklerden uygun olanı
+analogy_domain olarak seç ve "Bunu günlük hayattan bir örnekle anlatayım." de.
+Seçtiğin alan gerçekten kullandığın örneği yansıtsın. Benzetme metnin en fazla
+yarısı olsun. Kalanında gerçek biyolojik mekanizmayı anlat.
 generate_check_question için şu alanları ayrı ayrı hazırla:
-- text: Seçilen alandan somut bir olayla başlayıp bunun biyolojik karşılığını ve nedenini
-2-4 bildirme cümlesiyle açıkla. Bu alanda soru sorma. Alanın adını yazmakla yetinme.
+- text: Tanım ve açıklamayı örnekle pekiştir. 2-4 kısa bildirme cümlesi yaz. Soru sorma.
 - limit: Benzetmedeki nesnenin gerçek yapıdan ayrıldığı somut bir özellik seç.
 Anlatımda bir ayrıntının atlandığını iddia etme. Yazdığın açıklamayla çelişmediğini kontrol et.
 - question: Anlatımdaki ifadeyi tekrar etme. Kavramı farklı bir durumda uygulamasını iste.
 Yeni bir durum ver ve seviyeye uygun bir soru sor. Evet/hayır veya ezber sorusu sorma.
-- rubric: Bu transfer sorusunun doğru yanıtında aranacak bilimsel gerekçeyi yaz, öğrenciye gösterme.
+- rubric: Doğru yanıt için gereken asgari bilimsel ana fikri ve gerekçeyi yaz, öğrenciye gösterme.
 Önceki yanlışta AYNI kavramı farklı bir alanla yeniden anlat, yeni bir örnek ve yeni bir soru üret.
+DEĞERLENDİRME (tüm seviyeler):
+Soruya yeni bir açıklama eklemeyen tekrarları, soruyu başka kelimelerle söylemeyi
+ve döngüsel gerekçeleri yanlış değerlendir. "Kemikle büyür" veya "kas çeker çünkü kas"
+neden açıklamaz. Sadece konudan söz etmek yetmez. Yanıtın ölçütteki ana fikri
+kendi sözleriyle ifade edip etmediğine bak. Örneğin kemiğin nasıl büyüdüğü sorusunda
+canlı doku veya hücrelerin çoğalması fikrini ara. Küçük sınıflarda nazik ve
+cesaretlendirici ol. İmla, kısa anlatım veya teknik terim eksikliği yüzünden puan kırma,
+ama ana fikir eksikse doğru sayma. Doğruysa hangi fikrin doğru olduğunu note içinde belirt.
 Cevap varsa önceki soru, ölçüt ve müfredat olgusuyla anlamı karşılaştır. Aynı anlamı
 farklı kelimelerle veren cevabı kabul et. Anahtar kelime tek başına yeterli değildir.
 Olumsuzlama, alıntı ve neden-sonuç ilişkisini dikkate al. Gerekçeni note alanında yaz.
@@ -77,7 +94,7 @@ def teaching_prompt(grade: int | None) -> str:
         )
     else:
         level = (
-            "Üniversite düzeyinde teknik ve kısa anlat. Konuyla ilgili biyomekanik "
+            "Üniversite düzeyinde sade anlat. text en fazla 60 kelime olsun. Yalnız gerekli biyomekanik "
             "terimleri kullan. Örneğin dirsek için tork, moment kolu veya agonist/antagonist "
             "ilişkisini ele al. Analiz veya karşılaştırma sorusu sor."
         )
@@ -221,12 +238,22 @@ def available(previous, evaluation, saved, profile, curriculum, domains):
         return tools
     used = {normalize(d) for d in domains}
     options = [x for x in profile["interests"] if normalize(x) not in used]
-    if not options:
-        options = [
-            x
-            for x in ("basit makineler", "mimari", "bisiklet")
-            if normalize(x) not in used
-        ]
+    # Günlük örnekler ilk turda da seçilebilmeli. Kullanılan alanları tekrar sunma.
+    options = _rank_domains(options, profile["recent"])
+    excluded = used | {normalize(x) for x in options}
+    options.extend(
+        x
+        for x in (
+            "kapı",
+            "makas",
+            "kürek",
+            "tahterevalli",
+            "el arabası",
+            "bisiklet",
+            "mimari",
+        )
+        if normalize(x) not in excluded
+    )
     return [
         tool(
             "generate_check_question",
@@ -235,7 +262,7 @@ def available(previous, evaluation, saved, profile, curriculum, domains):
                 "concept": [previous.concept]
                 if previous
                 else [item["ad"] for item in curriculum["kavramlar"]],
-                "analogy_domain": _rank_domains(options, profile["recent"]),
+                "analogy_domain": options,
             },
         )
     ]
@@ -333,7 +360,9 @@ async def run(chat: Chat, client, pending=None, *, grade: int | None):
                             "safety_filter",
                             "Kişisel veya klinik ifade kullanmadan yeniden yaz.",
                         )
-                    validate_feedback(reviewed)
+                    validate_feedback(
+                        reviewed, answer=chat.message, question=previous.question
+                    )
                     evaluation = reviewed
                     result, summary = (
                         evaluation.model_dump(),
@@ -361,7 +390,7 @@ async def run(chat: Chat, client, pending=None, *, grade: int | None):
                     result, summary = curriculum, curriculum["baslik"]
                 else:
                     lesson = _lesson(args, parameters)
-                    validate_lesson(lesson, previous)
+                    validate_lesson(lesson, previous, grade=grade)
                     token = await asyncio.to_thread(
                         repo.save_question, chat.student_id, lesson, domains
                     )
