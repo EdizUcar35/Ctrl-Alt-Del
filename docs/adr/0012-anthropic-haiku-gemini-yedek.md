@@ -1,6 +1,6 @@
 # ADR-0012: Claude Haiku 5.5'e geçiş, Gemini yedekte
 
-- **Durum:** Önerildi (son karar 18:30 demo testinden sonra)
+- **Durum:** Ertelendi — demo ve teslim **Gemini 3.5 Flash-Lite** ile (karar 18:00, aşağıda "Sonuç")
 - **Tarih:** 2026-12-19
 - **Sorumlu:** Kişi C
 - **İlgili:** ADR-0003, ADR-0011
@@ -20,3 +20,9 @@ Haiku ile anlatım ve kontrol sorusu kalitesi gözle görülür biçimde arttı 
 - **Artılar:** Daha iyi Türkçe ve daha iyi soru kalitesi; organizasyonun önerdiği model; ücretsiz katmandaki "veri model eğitiminde kullanılabilir" çekincesi ortadan kalkıyor.
 - **Eksiler:** Ortak ve sınırlı bütçe; araç şemalarının Haiku'nun çıktı uzunluğuna göre gevşetilmesi gerekiyor.
 - **Ders:** Gizli anahtarlar `read -s` ile girildiğinde uzunluk mutlaka kontrol edilmeli (`echo ${#K}`).
+
+## Sonuç (18:00)
+Haiku ile ilk tur sorunsuz çalıştı, ancak cevap değerlendirme adımında Haiku tek adımda iki araç çağırdı; backend tek araç beklediği için tur düştü (log: `invalid_tool_calls step=1 allowed=['evaluate_answer'] count=2`). Aynı akış Gemini 3.5 Flash-Lite ile hatasız tamamlandı ve `check_model` testi geçti. Demo ve teslim Gemini ile yapılır. Haiku'ya dönüş için önerilen düzeltme: isteğe `parallel_tool_calls: false` eklemek ya da izin verilen ilk araç çağrısını işleyip diğerlerini yok saymak.
+
+**Demo sırasında Gemini yoğunluk hatası (503) verirse yedek model:**
+`sed -i 's/^LLM_MODEL=.*/LLM_MODEL=gemini-3.1-flash-lite/' .env && docker compose up -d --force-recreate backend` (ADR-0011 ölçümünde 0.8 sn, tool-calling destekli).
