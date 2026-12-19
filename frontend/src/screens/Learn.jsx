@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAgentStream } from '../useAgentStream.js'
 import { agentSteps } from '../streamProtocol.mjs'
 import { useA11y } from '../a11y.jsx'
+import Speak, { canSpeak, stopSpeech } from '../Speak.jsx'
 
 const STEP = {
   get_profile: 'Profilin okunuyor', retrieve_curriculum: 'Konunun kazanımları getiriliyor',
@@ -9,8 +10,6 @@ const STEP = {
   update_profile: 'Öğrenme denemesi kaydediliyor',
 }
 const PHASE = { ready: 'Konu seçimi', busy: 'Agent çalışıyor', answer: 'Cevabın bekleniyor', complete: 'Ders tamamlandı', handoff: 'Ders sonlandı', safety: 'Derse ara verildi', failed: 'Ders kesildi' }
-const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window
-const stopSpeech = () => { if (canSpeak()) window.speechSynthesis.cancel() }
 
 export default function Learn({ student, active = true, onBusy, onSwitch }) {
   const { events, busy, phase, error, send, reset, cancel } = useAgentStream(student.id)
@@ -26,9 +25,10 @@ export default function Learn({ student, active = true, onBusy, onSwitch }) {
 
   useEffect(() => { onBusy?.(busy) }, [busy, onBusy])
   useEffect(() => () => stopSpeech(), [])
+  useEffect(() => { stopSpeech() }, [active, prefs.tts, prefs.stepwise, student.preferences?.sesli_okunsun])
   useEffect(() => {
-    if (!active || !student.preferences?.sesli_okunsun || !canSpeak()) {
-      spoken.current = events.length; stopSpeech(); return
+    if (!active || prefs.tts || prefs.stepwise || !student.preferences?.sesli_okunsun || !canSpeak()) {
+      spoken.current = events.length; return
     }
     for (const event of events.slice(spoken.current)) {
       if (event.type === 'explanation' && event.text) {
@@ -38,7 +38,7 @@ export default function Learn({ student, active = true, onBusy, onSwitch }) {
       }
     }
     spoken.current = events.length
-  }, [events, active, student.preferences?.sesli_okunsun])
+  }, [events, active, prefs.tts, prefs.stepwise, student.preferences?.sesli_okunsun])
 
   const newTopic = () => { stopSpeech(); spoken.current = 0; setText(''); reset(); requestAnimationFrame(() => inputRef.current?.focus()) }
   const submit = e => {
@@ -50,7 +50,7 @@ export default function Learn({ student, active = true, onBusy, onSwitch }) {
     <div className="learning-layout">
       <section className="learning-main" aria-labelledby="learn-title">
         <div className="screen-heading"><div><p className="eyebrow">Öğrenci alanı</p><h2 id="learn-title">Merhaba, {student.name}.</h2><p className="muted">Bir konuyu kendi ilgi alanlarından yola çıkarak öğren.</p></div><button className="secondary-button" disabled={busy} onClick={onSwitch}>Öğrenciyi değiştir</button></div>
-        <div className="learning-status"><span className={`status-dot ${busy ? 'working' : ''}`} aria-hidden="true"/><span role="status">{PHASE[phase]}</span>{student.preferences?.sesli_okunsun && canSpeak() && <button className="text-link ml-auto" onClick={stopSpeech}>Sesi durdur</button>}</div>
+        <div className="learning-status"><span className={`status-dot ${busy ? 'working' : ''}`} aria-hidden="true"/><span role="status">{PHASE[phase]}</span>{(prefs.tts || student.preferences?.sesli_okunsun) && canSpeak() && <button className="text-link ml-auto" onClick={stopSpeech}>Sesi durdur</button>}</div>
         <div className="messages" aria-live="polite" aria-relevant="additions text">
           {events.length === 0 && <div className="panel welcome"><h3>Hangi konuda zorlanıyorsun?</h3><p className="muted">Örneğin, iskelet sistemindeki kemik ve kas ilişkisini sor. Kişisel veya sağlık bilgisi paylaşma.</p><button className="example-button" onClick={() => { setText('Dirsek ve kaldıraç ilişkisi nasıl çalışır?'); inputRef.current?.focus() }}>Dirsek ve kaldıraç ilişkisi nasıl çalışır? <span aria-hidden="true">→</span></button></div>}
           {events.map((e, i) => <Bubble key={i} e={e} />)}
@@ -82,9 +82,9 @@ export default function Learn({ student, active = true, onBusy, onSwitch }) {
 }
 function Bubble({ e }) {
   if (e.type === 'user') return <div className="user-bubble"><p className="bubble-label">Sen</p><p>{e.text}</p></div>
-  if (e.type === 'explanation') return <article className="panel explanation"><p className="eyebrow">Analoji ile anlatım</p><h3>{e.analogy_domain || 'Konu anlatımı'}</h3><p className="message-text">{e.text}</p>{e.limit && <div className="analogy-limit"><strong>Analoji burada ayrılıyor</strong><p>{e.limit}</p></div>}</article>
-  if (e.type === 'check_question') return <article className="question-card"><p className="eyebrow">Anladığını kontrol edelim</p><h3>{e.question}</h3></article>
-  if (e.type === 'evaluation') return <div className={`notice ${e.correct ? 'notice-good' : 'notice-warn'}`}><strong>{e.correct ? 'Doğru cevap.' : 'Henüz değil.'}</strong><p>{e.note}</p></div>
+  if (e.type === 'explanation') return <article className="panel explanation"><p className="eyebrow">Analoji ile anlatım</p><h3>{e.analogy_domain || 'Konu anlatımı'}</h3><p className="message-text">{e.text}</p><Speak text={e.text} />{e.limit && <div className="analogy-limit"><strong>Analoji burada ayrılıyor</strong><p>{e.limit}</p><Speak text={e.limit} /></div>}</article>
+  if (e.type === 'check_question') return <article className="question-card"><p className="eyebrow">Anladığını kontrol edelim</p><h3>{e.question}</h3><Speak text={e.question} /></article>
+  if (e.type === 'evaluation') return <div className={`notice ${e.correct ? 'notice-good' : 'notice-warn'}`}><strong>{e.correct ? 'Doğru cevap.' : 'Henüz değil.'}</strong><p>{e.note}</p><Speak text={e.note} /></div>
   if (e.type === 'safety' || e.type === 'handoff') return <div role="alert" className="notice"><strong>{e.type === 'safety' ? 'Derse ara verelim' : 'Yönlendirme'}</strong><p>{e.text}</p></div>
   return null // error is shown once through hook state, or by the accompanying handoff card
 }

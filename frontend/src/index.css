@@ -195,3 +195,4 @@ button:disabled { cursor: not-allowed; opacity: .56; }
   .a11y-dialog { width: 100%; max-width: none; height: 100dvh; max-height: none; border-radius: 0; padding: 18px; }
 }
 @media (max-width: 365px) { .app-nav { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+.speak-btn { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; }
