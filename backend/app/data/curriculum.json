@@ -1,0 +1,74 @@
+{
+  "_aciklama": "retrieve_curriculum aracinin veri kaynagi (ADR-0007). Sadece bilimsel olgular, kavram yanilgilari ve analojilerin genelde kacirdigi noktalar burada. Analojileri burada hazir YAZMIYORUZ; agent her ogrenciye gore kendisi uretir (hardcoded yanit yasagi). Icerik MEB lise biyoloji 'Destek ve Hareket Sistemi' konusuna gore hazirlandi; resmi ogretim programiyla karsilastirip kontrol edin.",
+  "topics": [
+    {
+      "id": "iskelet_sistemi",
+      "baslik": "Destek ve Hareket Sistemi: İskelet, Eklemler ve Kaslar",
+      "ders": "Biyoloji",
+      "seviye": "Lise (11. sınıf)",
+      "anahtar_kelimeler": ["iskelet", "kemik", "eklem", "kas", "hareket", "destek", "kıkırdak", "tendon", "ligament", "bağ", "kiriş", "kaldıraç", "biseps", "triseps", "dirsek", "diz"],
+      "kazanimlar": [
+        "Destek ve hareket sisteminin yapısını, görevlerini ve işleyişini açıklar.",
+        "Kemik, kıkırdak ve eklem çeşitlerini yapı ve görev bakımından karşılaştırır.",
+        "Kas çeşitlerini ve iskelet kasının kasılma mekanizmasını açıklar.",
+        "Destek ve hareket sistemi rahatsızlıklarına örnekler verir ve sağlığı korumak için yapılması gerekenleri açıklar."
+      ],
+      "kavramlar": [
+        {
+          "ad": "İskeletin görevleri",
+          "olgu": "İskelet vücuda destek ve şekil verir, iç organları korur (kafatası beyni, göğüs kafesi kalp ve akciğerleri), kaslarla birlikte hareketi sağlar, kırmızı kemik iliğinde kan hücreleri üretir ve kalsiyum ile fosfor gibi mineralleri depolar."
+        },
+        {
+          "ad": "Kemik dokusu",
+          "olgu": "Kemik canlı bir dokudur: hücreleri (osteoblast kemik yapar, osteoklast kemik yıkar, osteosit olgun kemik hücresi) sayesinde ömür boyu yeniden şekillenir. Sert yapısını kalsiyum fosfat gibi mineraller, esnekliğini kolajen lifleri verir. Sünger kemik ve sıkı (kompakt) kemik olarak iki yapıda bulunur."
+        },
+        {
+          "ad": "Kıkırdak",
+          "olgu": "Kıkırdak esnek bir destek dokusudur; kan damarı içermez, bu yüzden yavaş onarılır. Eklem yüzeylerini kaplayarak sürtünmeyi ve darbeleri azaltır; kulak kepçesi ve burun ucunda da bulunur."
+        },
+        {
+          "ad": "Eklem çeşitleri",
+          "olgu": "Oynamaz eklemler (kafatası kemikleri arası), yarı oynar eklemler (omurlar arası) ve oynar eklemler (dirsek, diz, omuz, kalça) vardır. Oynar eklemlerde eklem sıvısı sürtünmeyi azaltır; menteşe tipi (dirsek, diz) tek düzlemde, küresel tip (omuz, kalça) birçok yönde hareket sağlar."
+        },
+        {
+          "ad": "Tendon ve ligament",
+          "olgu": "Tendon (kiriş) kası kemiğe bağlar ve kasın çekme kuvvetini kemiğe iletir. Ligament (eklem bağı) kemiği kemiğe bağlar ve eklemi sabitler."
+        },
+        {
+          "ad": "Kas çeşitleri",
+          "olgu": "İskelet kası istemli çalışır, çizgilidir ve kemikleri hareket ettirir. Düz kas istemsiz çalışır, iç organların duvarında bulunur. Kalp kası çizgilidir ama istemsiz çalışır."
+        },
+        {
+          "ad": "Kasların zıt çalışması",
+          "olgu": "Kaslar yalnızca kasılarak ÇEKER, itemez. Bu yüzden eklemlerde kaslar çiftler halinde zıt (antagonist) çalışır: dirseği bükerken biseps kasılır ve triseps gevşer; dirseği açarken triseps kasılır ve biseps gevşer."
+        },
+        {
+          "ad": "Kasılma mekanizması",
+          "olgu": "İskelet kası hücrelerinde aktin ve miyozin iplikleri birbirinin üzerinden kayar (kayan iplikler modeli), böylece kas kısalır. Bu süreç ATP enerjisi ve kalsiyum iyonları gerektirir; sinir sisteminden gelen uyarıyla başlar."
+        },
+        {
+          "ad": "Vücut kaldıraçları",
+          "olgu": "Kemikler kaldıraç kolu, eklemler destek (dayanak) noktası, kaslar kuvvet gibi çalışır. Birinci tip kaldıraç: başın atlas omurunda öne-arkaya hareketi (destek, kuvvet ile yükün arasında). İkinci tip: parmak ucunda yükselmek (destek ayak parmaklarında, yük ortada, kuvvet baldır kasından Aşil tendonuyla). Üçüncü tip: dirseğin bükülmesi (destek dirsekte, biseps kuvveti dirseğe yakın uygulanır, yük elde). Vücuttaki kaldıraçların çoğu üçüncü tiptir; kuvvetten kaybettirir ama hız ve hareket genişliği kazandırır."
+        },
+        {
+          "ad": "Rahatsızlıklar ve sağlık",
+          "olgu": "Osteoporoz (kemik erimesi) kemik yoğunluğunun azalmasıdır; skolyoz omurganın yana eğriliğidir; kırık, burkulma (ligament zedelenmesi) ve kas yırtılması sık görülen yaralanmalardır. Dengeli beslenme (kalsiyum, D vitamini), düzenli egzersiz ve doğru duruş sistemi korur."
+        }
+      ],
+      "kavram_yanilgilari": [
+        "Kaslar hem itebilir hem çekebilir. (Yanlış: kaslar sadece çeker; geri hareketi zıt kas yapar.)",
+        "Kemikler cansız, sert yapılardır. (Yanlış: kemik canlı dokudur, yenilenir, kan hücresi üretir.)",
+        "Tendon kemiği kemiğe bağlar. (Yanlış: tendon kası kemiğe, ligament kemiği kemiğe bağlar.)",
+        "Kaldıraçlar her zaman kuvvetten kazandırır. (Yanlış: vücuttaki üçüncü tip kaldıraçlar kuvvetten kaybettirip hız ve hareket genişliği kazandırır.)",
+        "Kalp kası iskelet kasıyla aynı şekilde istemli çalışır. (Yanlış: kalp kası çizgili ama istemsizdir.)"
+      ],
+      "analoji_sinirlari": [
+        "Kemik mekanik bir çubuk değildir: canlıdır, kendini onarır, kan hücresi üretir ve mineral depolar.",
+        "Gerçek bir kaldıraçta kuvvet itebilir ya da çekebilir; kas sadece çeker, bu yüzden zıt kas çiftleri gerekir.",
+        "Eklem sürtünmesiz bir mil değildir; kıkırdak ve eklem sıvısı sürtünmeyi azaltır ama yok etmez, yıpranabilir.",
+        "Gerçek harekette tek kas değil birden fazla kas birlikte çalışır ve açı değiştikçe kuvvet kolu da değişir; basit kaldıraç hesabı bir yaklaşımdır.",
+        "Makinelerde motor dışarıdan güç alır; kasın enerjisi hücre içindeki ATP'den gelir ve sinir uyarısıyla kontrol edilir."
+      ]
+    }
+  ]
+}

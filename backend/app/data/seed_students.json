@@ -1,0 +1,23 @@
+[
+  {
+    "name": "Deniz (demo)",
+    "grade": 11,
+    "interests": ["fizik", "basit makineler", "robotik"],
+    "self_description": "Mekanizmaların nasıl çalıştığını düşünmeyi seviyorum. Çok fazla ezber gerektiren konularda zorlanıyorum.",
+    "preferences": {"kisa_parcalar": true, "ornekle_basla": true, "sesli_okuma": false}
+  },
+  {
+    "name": "Elif (demo)",
+    "grade": 11,
+    "interests": ["futbol", "koşu", "spor"],
+    "self_description": "Uzun metinleri okurken aklım dağılıyor. Hareketle ilgili örnekler aklımda daha iyi kalıyor.",
+    "preferences": {"kisa_parcalar": true, "ornekle_basla": true, "sesli_okuma": true}
+  },
+  {
+    "name": "Can (demo)",
+    "grade": 11,
+    "interests": ["müzik", "gitar", "ses kaydı"],
+    "self_description": "Bir şeyi kendi cümlelerimle özetlediğimde daha iyi hatırlıyorum.",
+    "preferences": {"kisa_parcalar": false, "ornekle_basla": false, "ozetle_bitir": true}
+  }
+]

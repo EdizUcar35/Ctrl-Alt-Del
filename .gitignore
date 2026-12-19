@@ -2,7 +2,7 @@
 .env
 
 # Veritabanı dosyası (sunucuda kalır)
-data/
+/data/
 *.db
 
 # Python
