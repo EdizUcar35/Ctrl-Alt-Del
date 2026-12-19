@@ -1,87 +1,85 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAgentStream } from '../useAgentStream.js'
+import { agentSteps } from '../streamProtocol.mjs'
 
-// Araç adlarını öğrencinin anlayacağı cümleye çevirir (jüri bu paneli görünce agent'ı anlar)
 const STEP = {
-  get_profile: 'Profilin okunuyor',
-  retrieve_curriculum: 'Konunun kazanımları getiriliyor',
-  generate_check_question: 'Kontrol sorusu hazırlanıyor',
-  evaluate_answer: 'Cevabın değerlendiriliyor',
-  update_profile: 'İşe yarayan anlatım kaydediliyor',
+  get_profile: 'Profilin okunuyor', retrieve_curriculum: 'Konunun kazanımları getiriliyor',
+  generate_check_question: 'Kontrol sorusu hazırlanıyor', evaluate_answer: 'Cevabın değerlendiriliyor',
+  update_profile: 'Öğrenme denemesi kaydediliyor',
 }
+const PHASE = { ready: 'Konu seçimi', busy: 'Agent çalışıyor', answer: 'Cevabın bekleniyor', complete: 'Ders tamamlandı', handoff: 'Ders sonlandı', safety: 'Derse ara verildi', failed: 'Ders kesildi' }
+const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window
+const stopSpeech = () => { if (canSpeak()) window.speechSynthesis.cancel() }
 
-export default function Learn({ student, onSwitch }) {
-  const { events, busy, error, send, reset } = useAgentStream(student.id)
+export default function Learn({ student, active = true, onBusy, onSwitch }) {
+  const { events, busy, phase, error, send, reset, cancel } = useAgentStream(student.id)
   const [text, setText] = useState('')
-  const lastQ = events.findLastIndex((e) => e.type === 'check_question')
-  const awaitingAnswer = lastQ >= 0 && !events.slice(lastQ).some((e) => e.type === 'user') && !busy
-  // Her tool_call, sonrasında gelen aynı adlı tool_result ile eşleşir: sonuç gelmediyse hâlâ çalışıyor demektir
-  const steps = events.filter((e) => e.type === 'tool_call').map((c) => {
-    const r = events.slice(events.indexOf(c) + 1).find((e) => e.type === 'tool_result' && e.name === c.name)
-    return { name: c.name, done: !!r, summary: r?.summary }
-  })
-
-  // Profilde "sesli okunsun" açıksa anlatımı tarayıcı sesiyle okur (backend gerekmez)
   const spoken = useRef(0)
+  const inputRef = useRef(null)
+  const awaitingAnswer = phase === 'answer'
+  const canSend = phase === 'ready' || awaitingAnswer
+  const steps = agentSteps(events, busy)
+
+  useEffect(() => { onBusy?.(busy) }, [busy, onBusy])
+  useEffect(() => () => stopSpeech(), [])
   useEffect(() => {
-    if (!student.preferences?.sesli_okunsun) return
-    events.slice(spoken.current).forEach((e) => {
-      if (e.type === 'explanation') speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(e.text), { lang: 'tr-TR' }))
-    })
+    if (!active || !student.preferences?.sesli_okunsun || !canSpeak()) {
+      spoken.current = events.length; stopSpeech(); return
+    }
+    for (const event of events.slice(spoken.current)) {
+      if (event.type === 'explanation' && event.text) {
+        const utterance = new window.SpeechSynthesisUtterance(event.text)
+        utterance.lang = 'tr-TR'
+        try { window.speechSynthesis.speak(utterance) } catch { /* speech is optional */ }
+      }
+    }
     spoken.current = events.length
-  }, [events, student])
+  }, [events, active, student.preferences?.sesli_okunsun])
 
-  const submit = (ev) => { ev.preventDefault(); if (text.trim() && !busy) { send(text.trim()); setText('') } }
-
+  const newTopic = () => { stopSpeech(); spoken.current = 0; setText(''); reset(); requestAnimationFrame(() => inputRef.current?.focus()) }
+  const submit = e => {
+    e.preventDefault()
+    if (canSend && text.trim()) { stopSpeech(); send(text); setText('') }
+  }
+  const terminal = !canSend && !busy
   return (
-    <div className="grid gap-6 md:grid-cols-[1fr_16rem]">
-      <section aria-live="polite" className="space-y-3">
-        <p className="text-black/60">Merhaba {student.name}. <button className="underline" onClick={onSwitch}>Öğrenciyi değiştir</button></p>
-        {events.length === 0 && <p className="text-lg">Hangi konuda zorlanıyorsun? Örneğin: “iskelet sistemi”.</p>}
-        {events.map((e, i) => <Bubble key={i} e={e} />)}
-        {busy && <p className="text-black/60">Agent çalışıyor…</p>}
-        {error && <p role="alert" className="rounded-lg bg-bad/10 p-3 text-bad">Bir sorun oluştu: {error}. Tekrar dene.</p>}
-        <form onSubmit={submit} className="flex gap-2 pt-2">
-          <input value={text} onChange={(e) => setText(e.target.value)} disabled={busy}
-            aria-label={awaitingAnswer ? 'Cevabın' : 'Konu'}
-            placeholder={awaitingAnswer ? 'Cevabını yaz' : 'Zorlandığın konuyu yaz'}
-            className="min-w-0 flex-1 rounded-lg border border-black/20 bg-white px-3 py-2" />
-          <button disabled={busy || !text.trim()} className="rounded-lg bg-brand px-4 py-2 text-white disabled:opacity-50">
-            {awaitingAnswer ? 'Cevapla' : 'Anlat'}
-          </button>
-        </form>
-        {events.length > 0 && <button onClick={reset} className="text-sm underline">Yeni konu</button>}
+    <div className="learning-layout">
+      <section className="learning-main" aria-labelledby="learn-title">
+        <div className="screen-heading"><div><p className="eyebrow">Öğrenci alanı</p><h2 id="learn-title">Merhaba, {student.name}.</h2><p className="muted">Bir konuyu kendi ilgi alanlarından yola çıkarak öğren.</p></div><button className="secondary-button" disabled={busy} onClick={onSwitch}>Öğrenciyi değiştir</button></div>
+        <div className="learning-status"><span className={`status-dot ${busy ? 'working' : ''}`} aria-hidden="true"/><span role="status">{PHASE[phase]}</span>{student.preferences?.sesli_okunsun && canSpeak() && <button className="text-link ml-auto" onClick={stopSpeech}>Sesi durdur</button>}</div>
+        <div className="messages" aria-live="polite" aria-relevant="additions text">
+          {events.length === 0 && <div className="panel welcome"><h3>Hangi konuda zorlanıyorsun?</h3><p className="muted">Örneğin, iskelet sistemindeki kemik ve kas ilişkisini sor. Kişisel veya sağlık bilgisi paylaşma.</p><button className="example-button" onClick={() => { setText('Dirsek ve kaldıraç ilişkisi nasıl çalışır?'); inputRef.current?.focus() }}>Dirsek ve kaldıraç ilişkisi nasıl çalışır? <span aria-hidden="true">→</span></button></div>}
+          {events.map((e, i) => <Bubble key={i} e={e} />)}
+          {busy && <div className="flex flex-wrap items-center justify-between gap-2"><p className="muted text-sm" role="status">Agent çalışıyor…</p><button className="text-link text-sm" onClick={cancel}>İsteği durdur</button></div>}
+          {error && <p role="alert" className="notice notice-error">{error}</p>}
+          {terminal && phase === 'complete' && <div className="notice"><strong>Bu ders sona erdi.</strong><p>Öğretmen panelinden toplu denemeleri inceleyebilir veya yeni konuya başlayabilirsin.</p></div>}
+        </div>
+        <div className="composer panel">
+          {terminal ? <><p className="muted text-sm">{phase === 'safety' ? 'Yönlendirmeyi dikkate al. Daha sonra yalnızca ders konusuyla yeni bir oturum açabilirsin.' : 'Yeni bir ders başlatmak için Yeni konu düğmesini kullan.'}</p><button className="primary-button" onClick={newTopic}>Yeni konu</button></> : (
+            <form onSubmit={submit}>
+              <label className="field-label" htmlFor="lesson-message">{awaitingAnswer ? 'Cevabın' : 'Ders konusu'}</label>
+              <textarea id="lesson-message" ref={inputRef} rows={2} value={text} onChange={e => setText(e.target.value)} disabled={busy} maxLength={800}
+                placeholder={awaitingAnswer ? 'Cevabını yaz…' : 'Zorlandığın konuyu yaz…'} aria-describedby="message-hint" />
+              <div className="composer-actions"><span id="message-hint" className="muted text-xs">{text.length}/800 · Kişisel bilgi paylaşma.</span><button className="primary-button" disabled={busy || !text.trim()} type="submit">{busy ? 'Bekleniyor…' : awaitingAnswer ? 'Cevapla' : 'Anlat'}</button></div>
+            </form>
+          )}
+          {events.length > 0 && !terminal && <button onClick={newTopic} disabled={busy} className="text-link text-sm">Yeni konu</button>}
+        </div>
       </section>
-
-      <aside className="h-fit rounded-xl border border-black/10 bg-white p-4">
-        <h3 className="mb-2 font-medium">Agent adımları</h3>
-        {steps.length === 0 ? <p className="text-sm text-black/50">Henüz adım yok.</p> : (
-          <ol className="space-y-2 border-l-2 border-brand/30 pl-3 text-sm">
-            {steps.map((s, i) => (
-              <li key={i}>
-                <p>{STEP[s.name] ?? s.name}</p>
-                <p className="text-xs text-black/50">{s.done ? 'Tamamlandı' : 'Çalışıyor…'}</p>
-                {s.summary && <p className="text-xs">{s.summary}</p>}
-              </li>
-            ))}
-          </ol>
+      <aside className="agent-panel panel" aria-labelledby="agent-title">
+        <p className="eyebrow">Şeffaf süreç</p><h3 id="agent-title">Agent adımları</h3><p className="muted text-sm">Sunucudan gelen araç çağrıları.</p>
+        {steps.length === 0 ? <p className="empty-state">Henüz adım yok. Bir konu gönderdiğinde burada görünecek.</p> : (
+          <ol className="steps">{steps.map((s, i) => <li key={i}><span className={`step-icon ${s.done ? 'step-done' : ''}`} aria-hidden="true">{s.done ? '✓' : i + 1}</span><div className="min-w-0"><p className="step-title">{STEP[s.name] ?? s.name}</p><p className="muted text-xs">{s.status}</p>{s.summary && <p className="step-summary">{s.summary}</p>}</div></li>)}</ol>
         )}
       </aside>
     </div>
   )
 }
-
 function Bubble({ e }) {
-  if (e.type === 'user') return <p className="ml-auto w-fit max-w-[85%] rounded-xl bg-brand px-3 py-2 text-white">{e.text}</p>
-  if (e.type === 'explanation') return (
-    <div className="space-y-2 rounded-xl bg-white p-4 shadow-sm">
-      <p className="text-sm text-black/50">Anlatım: {e.analogy_domain} üzerinden</p>
-      <p className="leading-relaxed">{e.text}</p>
-      {e.limit && <p className="rounded-lg border-l-4 border-signal bg-signal/15 p-3 text-sm"><b>Analoji burada ayrılıyor.</b> {e.limit}</p>}
-    </div>
-  )
-  if (e.type === 'check_question') return <p className="rounded-xl border-2 border-brand/40 bg-white p-4 font-medium">{e.question}</p>
-  if (e.type === 'evaluation') return <p className={`rounded-lg p-3 ${e.correct ? 'bg-good/15' : 'bg-bad/10'}`}>{e.correct ? 'Doğru. ' : 'Henüz değil. '}{e.note}</p>
-  if (e.type === 'safety' || e.type === 'handoff') return <p role="alert" className="rounded-xl bg-white p-4 ring-2 ring-brand/40">{e.text}</p> // safety: kriz yönlendirmesi, handoff: agent denemeleri bitirip öğretmene yönlendirir. İkisi de sakin, ayrı kart
-  return null
+  if (e.type === 'user') return <div className="user-bubble"><p className="bubble-label">Sen</p><p>{e.text}</p></div>
+  if (e.type === 'explanation') return <article className="panel explanation"><p className="eyebrow">Analoji ile anlatım</p><h3>{e.analogy_domain || 'Konu anlatımı'}</h3><p className="message-text">{e.text}</p>{e.limit && <div className="analogy-limit"><strong>Analoji burada ayrılıyor</strong><p>{e.limit}</p></div>}</article>
+  if (e.type === 'check_question') return <article className="question-card"><p className="eyebrow">Anladığını kontrol edelim</p><h3>{e.question}</h3></article>
+  if (e.type === 'evaluation') return <div className={`notice ${e.correct ? 'notice-good' : 'notice-warn'}`}><strong>{e.correct ? 'Doğru cevap.' : 'Henüz değil.'}</strong><p>{e.note}</p></div>
+  if (e.type === 'safety' || e.type === 'handoff') return <div role="alert" className="notice"><strong>{e.type === 'safety' ? 'Derse ara verelim' : 'Yönlendirme'}</strong><p>{e.text}</p></div>
+  return null // error is shown once through hook state, or by the accompanying handoff card
 }

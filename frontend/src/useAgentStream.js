@@ -1,41 +1,73 @@
-import { useCallback, useRef, useState } from 'react'
-import { MOCK } from './api.js'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { MOCK, responseError } from './api.js'
 import * as mock from './mock.js'
+import { readAgentEvents, resolveTurn } from './streamProtocol.mjs'
 
-// Agent'ın olaylarını (SSE) okuyup sırayla `events` listesine ekler.
-// Olay tipleri: tool_call, tool_result, explanation, check_question, evaluation, safety, done, error
 export function useAgentStream(studentId) {
   const [events, setEvents] = useState([])
-  const [busy, setBusy] = useState(false)
+  const [phase, setPhase] = useState('ready')
   const [error, setError] = useState(null)
   const session = useRef(null)
+  const phaseRef = useRef('ready')
+  const active = useRef(null)
+  const changePhase = useCallback(next => { phaseRef.current = next; setPhase(next) }, [])
+
+  useEffect(() => () => { active.current?.abort(); active.current = null }, [])
 
   const send = useCallback(async (message) => {
-    setBusy(true); setError(null)
-    const push = (ev) => { if (ev.session_id) session.current = ev.session_id; setEvents((e) => [...e, ev]) }
+    if (active.current || !['ready', 'answer'].includes(phaseRef.current)) return
+    message = message.trim()
+    if (!message || message.length > 800) return
+    const controller = new AbortController()
+    active.current = controller
+    const previousSession = session.current
+    session.current = null // consumed by the backend; never reuse after an uncertain result
+    changePhase('busy'); setError(null)
+    const turn = []
+    const push = ev => {
+      if (active.current !== controller || controller.signal.aborted) return
+      turn.push(ev)
+      setEvents(old => [...old, ev])
+    }
     push({ type: 'user', text: message })
     try {
-      if (MOCK) { await mock.stream(message, push); return }
-      const r = await fetch('/api/chat', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ student_id: studentId, session_id: session.current, message }),
-      })
-      if (!r.ok || !r.body) throw new Error(`Sunucu hatası (${r.status})`)
-      const reader = r.body.getReader(), dec = new TextDecoder()
-      let buf = ''
-      for (;;) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buf += dec.decode(value, { stream: true })
-        const parts = buf.split('\n\n'); buf = parts.pop()      // her olay boş satırla biter
-        for (const p of parts) {
-          const line = p.split('\n').find((l) => l.startsWith('data:'))
-          if (line) push(JSON.parse(line.slice(5)))
+      if (MOCK) {
+        await mock.stream(message, push, previousSession, controller.signal)
+      } else {
+        const r = await fetch('/api/chat', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+          body: JSON.stringify({ student_id: studentId, session_id: previousSession, message }),
+          signal: controller.signal,
+        })
+        if (!r.ok) throw new Error(await responseError(r))
+        if (!r.body || !r.headers.get('content-type')?.includes('text/event-stream')) {
+          throw new Error('Sunucu geçerli bir agent akışı döndürmedi.')
         }
+        await readAgentEvents(r.body, push)
       }
-    } catch (e) { setError(e.message) } finally { setBusy(false) }
-  }, [studentId])
+      if (active.current !== controller || controller.signal.aborted) return
+      const result = resolveTurn(turn)
+      session.current = result.session
+      setError(result.error); changePhase(result.phase)
+    } catch (e) {
+      if (active.current === controller && !controller.signal.aborted) {
+        setError(e.message || 'Bağlantı hatası.'); changePhase('failed')
+      }
+    } finally {
+      if (active.current === controller) active.current = null
+    }
+  }, [studentId, changePhase])
 
-  const reset = useCallback(() => { setEvents([]); session.current = null; setError(null) }, [])
-  return { events, busy, error, send, reset }
+  const cancel = useCallback(() => {
+    const controller = active.current
+    if (!controller) return
+    active.current = null; session.current = null; controller.abort()
+    setError('İstek durduruldu. Yeni konu ile devam edebilirsin.'); changePhase('failed')
+  }, [changePhase])
+
+  const reset = useCallback(() => {
+    if (active.current) return
+    setEvents([]); session.current = null; setError(null); changePhase('ready')
+  }, [changePhase])
+  return { events, busy: phase === 'busy', phase, error, send, reset, cancel }
 }

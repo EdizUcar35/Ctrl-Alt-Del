@@ -1,62 +1,74 @@
-# Frontend (React + Vite + Tailwind)
+# Frontend — Ctrl Alt Del
 
-Öğrencinin konu yazdığı, agent'ın adımlarını canlı izlediği ve öğretmenin sınıf özetini gördüğü arayüz.
-Backend'e yalnızca `/api/*` üzerinden bağlanır; Nginx canlıda, Vite lokalde bu istekleri backend'e yönlendirir.
+React + Vite + Tailwind CSS. Öğrenci seçimi, öğrenme, profil ve sınıf özeti ekranları. Router, grafik paketi veya yeni runtime bağımlılığı yok. Gerçek öğrenme akışı FastAPI'nin SSE olaylarına bağlıdır.
 
-## Çalıştırma
+## Windows PowerShell 5.1 (frontend klasöründe)
+
+```powershell
+npm.cmd ci
+$env:VITE_USE_MOCK = 'true'
+npm.cmd run dev
 ```
-npm install
-VITE_USE_MOCK=true npm run dev   # backend hazır değilken (sahte veri, sadece geliştirme)
-npm run dev                      # gerçek backend ile (localhost:8000)
+
+Mock yalnızca geliştirme sunucusunda çalışır ve üstte uyarı gösterir. Örnekler sabittir, gerçek agent veya gerçek ölçüm değildir. Gerçek backend (localhost:8000) için Vite'ı Ctrl+C ile durdurup yeniden başlat:
+
+```powershell
+$env:VITE_USE_MOCK = 'false'
+npm.cmd run dev
 ```
-Paket eklersen `package-lock.json`'u da commit'le: Dockerfile `npm ci` kullanıyor.
 
-## Klasör haritası
-| Dosya | Ne yapar |
+Production:
+
+```powershell
+$env:VITE_USE_MOCK = 'false'
+npm.cmd run build
+Get-ChildItem .\dist\assets -Filter '*.js' | Select-String -SimpleMatch '(mock)' | Select-Object Path,LineNumber
+node --test .\tests\frontend.test.mjs
+```
+
+Normal production build'de `import.meta.env.DEV` false olduğundan mock yolu kapalıdır. Backend hatasında otomatik mock dönüşü yoktur. Mock kaynak dosyası sadece lokal geliştirme için korunur; üretim bundle'ında örnek yanıt bulunmaması ayrıca kontrol edilmelidir. `package.json` ve lock dosyası değiştirilmedi. Vite preview kullanırken API proxy desteğini kontrol et; production davranışını Nginx üzerinden doğrula.
+
+## Dosya haritası
+
+| Dosya | Görev |
 |---|---|
-| `src/App.jsx` | Üst menü, öğrenci seçimi, sekme geçişi (router bilinçli olarak yok: 4 ekran) |
-| `src/api.js` | Backend'e giden tek kapı. Ekranlar `fetch`'i doğrudan çağırmaz |
-| `src/useAgentStream.js` | `/api/chat` SSE akışını okur, olayları sırayla listeler |
-| `src/screens/Learn.jsx` | Öğrenme ekranı: anlatım, kontrol sorusu, agent adımları paneli |
-| `src/screens/Profile.jsx` | İlgi alanı ve anlatım tercihleri (tanı/etiket yok, ADR-0002) |
-| `src/screens/Teacher.jsx` | Sınıf özeti: analoji başarısı, anlatım uzunluğu, zor kavramlar |
-| `src/index.css` | Renkler ve font tek yerde |
-| `src/mock.js` | Yalnızca geliştirme. **Deploy'dan önce silinecek** |
+| `src/App.jsx` | Öğrenci seçimi, sekmeler, profil tutarlılığı, oturumun sekmeler arasında korunması |
+| `src/main.jsx` | Mevcut React başlangıcı, değiştirilmedi |
+| `src/index.css` | Ortak renk, responsive, focus ve okunabilirlik |
+| `src/api.js` | JSON API ve HTTP hata ayrıntıları |
+| `src/useAgentStream.js` | POST SSE, oturum kimliği, tek aktif istek, istek durdurma ve terminal durumlar |
+| `src/streamProtocol.mjs` | SSE ayrıştırma, olay eşleme ve turun son durumunu belirleme |
+| `src/profileValidation.mjs` | Profil giriş sınırları; backend nihai doğrulamayı yapar |
+| `src/screens/Learn.jsx` | Anlatım, analoji sınırı, soru, geri bildirim, agent adımları ve sesli okuma |
+| `src/screens/Profile.jsx` | İlgi alanı ve tercih formu, kayıt sonucu |
+| `src/screens/Teacher.jsx` | Toplu sınıf verileri, deneme sayısı, az veri ve boş durum |
+| `src/mock.js` | Geliştirme amaçlı etiketli test verileri |
+| `tests/frontend.test.mjs` | Bağımlılıksız protokol ve form testleri |
 
-## API sözleşmesi
-| Endpoint | Öncelik |
-|---|---|
-| `POST /api/chat` | Kritik |
-| `GET /api/students`, `GET /api/students/{id}` | Yüksek |
-| `GET /api/teacher/summary` | Orta |
-| `PATCH /api/students/{id}` | Orta |
+## Backend sözleşmesi (39157db'de paylaşılan routes.py/schemas.py ve API rehberi)
 
-`POST /api/chat` gövdesi: `{student_id, session_id, message}`. Yanıt SSE: her olay `data: {json}` + boş satır.
-`EventSource` yalnızca GET destekler; cevabı da göndermemiz gerektiği için `fetch` + `ReadableStream` kullanıyoruz.
+- GET `/api/students`: profil dizisi; PATCH `/api/students/{id}`: `interests`, `preferences`; başarılı yanıtta güncel profil.
+- GET `/api/teacher/summary`: `by_analogy[{domain,rate,n}]`, `by_length[{bucket,rate,n}]`, `weak_concepts[{concept,wrong}]`. `rate` 0–1.
+- POST `/api/chat`: `{student_id,session_id,message}`. Mesaj 1–800 karakter. İlk istek `session_id:null`.
+- SSE: `data: {JSON}\n\n`; `type` alanı. `tool_call`/`tool_result`, `explanation`, `check_question`, `evaluation`, `safety`, `handoff`, `error`, `done`.
+- `check_question` içinde yeni 32 karakter hex `session_id`; sonraki istek cevabı bu ID ile gönderir. Önceki ID tekrar kullanılmaz.
+- Doğru cevap, soru gelmeyen son yanlış, handoff, safety ve bağlantı hatası sonrasında yeni konu gerekir. `error` ile `handoff` beraber geldiyse tek kart gösterilir. Kesintide otomatik tekrar yapılmaz (aynı soruyu tüketme riski).
+- Araç adımları frontend'de üretim sırasında uydurulmaz; sunucu olayları gösterilir. Bilinmeyen araç adı olduğu gibi gösterilir.
+- Profil: en fazla 8 ilgi alanı; her biri 2–40 karakter. Tercihler `kisa_parcalar`, `ornekle_basla`, `sesli_okunsun` (boolean). Sağlık/kimlik verisi alınmamalı. Backend doğrulaması korunur.
 
-| `type` | Alanlar | Arayüzde |
-|---|---|---|
-| `tool_call` | `name` | Agent adımları: "Çalışıyor…" |
-| `tool_result` | `name`, `summary` | Aynı adım: "Tamamlandı" + özet |
-| `explanation` | `text`, `analogy_domain`, `limit` | Anlatım + "Analoji burada ayrılıyor" kutusu |
-| `check_question` | `question` | Kontrol sorusu, input "Cevapla"ya döner |
-| `evaluation` | `correct`, `note` | Doğru/yanlış mesajı |
-| `handoff` | `text` | Agent denemeleri bitirdi, öğretmene yönlendirir |
-| `safety` | `text` | Kriz yönlendirmesi |
-| `done`, `error` | | Akış sonu / hata |
+## Geliştirme testleri
 
-Adımlar frontend'de **üretilmez**: yalnızca backend'in gerçekten çağırdığı araçlar listelenir.
-`teacher/summary`: `{by_analogy:[{domain,rate,n}], by_length:[{bucket,rate,n}], weak_concepts:[{concept,wrong}]}`.
-Deneme sayısı (`n`) hep gösterilir; 5'ten azsa "az veri" uyarısı çıkar.
+Mock modunda herhangi bir konu ile örnek ders aç. Yanlış cevaplarda örnek alternatifler, `destek noktası` cevabında tamamlanma, üç yanlışta handoff; `/test-safety` ve `/test-error` yalnızca mock test komutlarıdır. Profil kaydı mock süreci boyunca tarayıcı belleğindedir; sayfa yenilenince gerçek kalıcılık beklenmez.
 
-## Deploy öncesi
-- [ ] `src/mock.js` silindi, `MOCK` satırları temizlendi
-- [ ] Nginx `/api/` bloğunda `proxy_buffering off;` var (SSE için)
-- [ ] `package-lock.json` güncel
-- [ ] Telefonda öğrenme ekranı denendi
+## Canlı teslim kontrolü (Kişi A / C)
 
-## Sunumda anlatılacaklar
-- **Neden agent?** Sağ paneldeki adımlar gerçek tool çağrıları. Yanlış cevapta yeni analojiye geçilir.
-- **Neden etiket yok?** Profilde tanı veya "öğrenme stili" yok; tercih ve ölçüm var (ADR-0002, ADR-0009).
-- **Neden bu font?** Lexend okuma kolaylığı için tasarlanmış; sesli okuma tarayıcıdan gelir.
-- **Neden router/ağır kütüphane yok?** 8 saatlik kapsam: 4 ekran, sıfır gereksiz bağımlılık.
+- [ ] Backend gerçek LLM ve veritabanı ile çalışıyor; gerçek soru/yanlış/doğru/handoff test edildi.
+- [ ] Kontrol sorusunun `session_id` alanı, SSE `done` olayı ve istatistik artışı doğrulandı.
+- [ ] Güncel main commit'inden Docker frontend build edildi; mock kapalı.
+- [ ] Nginx `/api/` proxy buffering kapalı, yeterli timeout, `text/event-stream` gözlendi.
+- [ ] Gerçek .env ve anahtarlar repoda/bundle'da yok; `VITE_` değişkenlerinde secret yok.
+- [ ] 360/390/768/1440 px ekranlarda taşma, klavye focus ve ses durdurma test edildi.
+- [ ] `http://group13.gdgoncampusyu.com` ve `/api/health` canlıda erişilebilir.
+- [ ] Public repo, kök README şablonu, teslim formu, 5 dakikalık demo hazır. Resmi code freeze saatini organizasyondan teyit et (ilk rehber 19:00).
+
+Tasarım, tanı veya kalıcı öğrenme etiketi kullanmaz. Mevcut Lexend tercihi korunur; yüklenemediğinde sistem fontu kullanılır. Sınıf ölçümleri nedensellik iddiası değildir.
