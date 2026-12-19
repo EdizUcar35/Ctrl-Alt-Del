@@ -1,4 +1,19 @@
 // SSE transport and turn-state rules, independent of React and the LLM.
+const isText = value => typeof value === 'string' && value.trim().length > 0
+// Reject malformed known payloads before React can render an object as text.
+function validEvent(event) {
+  if (!event || typeof event.type !== 'string') return false
+  switch (event.type) {
+    case 'explanation': return isText(event.text) && (event.limit == null || typeof event.limit === 'string') && (event.analogy_domain == null || typeof event.analogy_domain === 'string')
+    case 'check_question': return isText(event.question) && typeof event.session_id === 'string' && /^[a-f0-9]{32}$/.test(event.session_id)
+    case 'evaluation': return typeof event.correct === 'boolean' && isText(event.note)
+    case 'tool_call': return isText(event.name)
+    case 'tool_result': return isText(event.name) && typeof event.summary === 'string'
+    case 'safety': case 'handoff': return isText(event.text)
+    case 'error': return isText(event.message)
+    default: return true // Forward-compatible: unknown event types are not rendered.
+  }
+}
 export function createSseParser(onEvent) {
   let buffer = ''
   function feed(chunk) {
@@ -13,8 +28,8 @@ export function createSseParser(onEvent) {
       if (!data) continue
       let event
       try { event = JSON.parse(data) } catch { throw new Error('Agent olay verisi okunamadı.') }
-      if (!event || typeof event.type !== 'string') throw new Error('Agent olay biçimi geçersiz.')
-      onEvent(event)
+      if (!validEvent(event)) throw new Error('Agent olay biçimi geçersiz.')
+      if (onEvent(event) === false) { buffer = ''; return }
     }
   }
   return { feed }
@@ -27,7 +42,7 @@ export async function readAgentEvents(body, onEvent) {
   const parser = createSseParser(event => {
     if (ended) return
     onEvent(event)
-    if (event.type === 'done') ended = true
+    if (event.type === 'done') { ended = true; return false }
   })
   try {
     while (!ended) {
@@ -44,6 +59,7 @@ export async function readAgentEvents(body, onEvent) {
 }
 
 export function resolveTurn(events) {
+  if (!events.some(e => e.type === 'done')) return { phase: 'failed', session: null, error: 'Agent bağlantısı tamamlanmadan kesildi. Yeni konu ile tekrar deneyebilirsin.' }
   const safety = events.find(e => e.type === 'safety')
   const handoff = events.find(e => e.type === 'handoff')
   const failure = events.find(e => e.type === 'error')
@@ -53,11 +69,11 @@ export function resolveTurn(events) {
   const evaluation = events.findLast(e => e.type === 'evaluation')
   const question = events.findLast(e => e.type === 'check_question')
   if (evaluation?.correct === true) return { phase: 'complete', session: null, error: null }
-  if (question && /^[a-f0-9]{32}$/.test(question.session_id ?? '')) {
+  if (question && typeof question.question === 'string' && question.question.trim() && typeof question.session_id === 'string' && /^[a-f0-9]{32}$/.test(question.session_id)) {
     return { phase: 'answer', session: question.session_id, error: null }
   }
-  if (question) return { phase: 'failed', session: null, error: 'Kontrol sorusunun oturum kimliği eksik veya geçersiz.' }
-  if (evaluation?.correct === false) return { phase: 'complete', session: null, error: null }
+  if (question) return { phase: 'failed', session: null, error: 'Kontrol sorusu veya oturum kimliği eksik ya da geçersiz.' }
+  if (evaluation?.correct === false) return { phase: 'failed', session: null, error: 'Yeni kontrol sorusu veya yönlendirme alınamadı. Yeni konu ile tekrar deneyebilirsin.' }
   return { phase: 'failed', session: null, error: 'Agent bir kontrol sorusu göndermedi. Yeni konu ile tekrar deneyebilirsin.' }
 }
 

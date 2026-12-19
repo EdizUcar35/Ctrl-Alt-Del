@@ -59,7 +59,7 @@ export default function App() {
   }, [])
 
   return (
-    <A11yProvider key={student?.id ?? 'misafir'} studentId={student?.id}>
+    <A11yProvider key={student?.id ?? 'misafir'} studentId={student?.id} mock={MOCK}>
     <div className="app-shell">
       <a className="skip-link" href="#main-content">İçeriğe geç</a>
       <header className="app-header">

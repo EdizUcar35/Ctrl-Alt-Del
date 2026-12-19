@@ -3,8 +3,8 @@ import { DEFAULTS, preferenceKey, readPreferences, writePreferences } from './a1
 const Ctx = createContext(null)
 function storage() { try { return window.localStorage } catch { return null } }
 // App keys this provider by student ID; old preferences can never be saved under a new ID.
-export function A11yProvider({ studentId, children }) {
-  const key = preferenceKey(studentId)
+export function A11yProvider({ studentId, mock = false, children }) {
+  const key = preferenceKey(studentId, mock)
   const [prefs, setPrefs] = useState(() => readPreferences(storage(), key))
   useLayoutEffect(() => {
     writePreferences(storage(), key, prefs)
