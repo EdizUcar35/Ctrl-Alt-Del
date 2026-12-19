@@ -48,7 +48,7 @@ $env:DB_PATH = '../data/app.db'
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
 ```
 
-`-B` bytecode yazmayı kapatır. `unittest discover` testleri bulur. `-s tests` dizini seçer, `-v` her testin sonucunu gösterir. Beklenen sonuç 25 test ve OK. Testler gerçek model kotası harcamaz. Her test ayrı geçici veritabanı kullanır. Sağlayıcı HTTP yanıtları yalnız testlerde taklit edilir.
+`-B` bytecode yazmayı kapatır. `unittest discover` testleri bulur. `-s tests` dizini seçer, `-v` her testin sonucunu gösterir. Node.js kuruluysa 31 test çalışır. Node.js yoksa frontend akış testi atlanır. [İkinci tur kontrolleri](10-ikinci-tur.md) bu testi açıklar. Testler gerçek model kotası harcamaz. Her test ayrı geçici veritabanı kullanır. Sağlayıcı HTTP yanıtları yalnız testlerde taklit edilir.
 
 ## 4. Linux sunucuda güncelleme
 

@@ -2,6 +2,8 @@
 
 import json
 import os
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,7 +15,10 @@ from fastapi.testclient import TestClient
 
 from app import db, main
 from app import repository as repo
+from app.curriculum import retrieve_curriculum
 from app.limits import RequestLimits
+from app.quality import evaluate_answer
+from app.schemas import Evaluation
 
 CONCEPT = "Eklem çeşitleri"
 
@@ -26,14 +31,37 @@ def call(name, **args):
     }
 
 
-def lesson(domain):
+def lesson(domain, **changes):
+    examples = {
+        "fizik": (
+            "Dirsek bir dönme noktası gibi kolun tek düzlemde bükülmesini sağlar.",
+            "Hangi eklem türü bir kapının hareketini taklit edebilir, neden?",
+        ),
+        "robotik": (
+            "Bir robot kolunun menteşesi gibi dirsek de açılıp kapanır.",
+            "Topu her yöne atabilmek için omuzda nasıl bir hareket gerekir?",
+        ),
+        "basit makineler": (
+            "Dirsek, bir makasın dönme noktası gibi ön kolun açısını değiştirir.",
+            "Bir yüzücünün omzu yalnızca tek yönde bükülse kulaç atışı nasıl değişirdi?",
+        ),
+        "futbol": (
+            "Topa vururken diz bir menteşe gibi açılır ve hareketin yönünü sınırlar.",
+            "Kolunu yana kaldırabilen bir sporcunun omzu neden dirsekten farklıdır?",
+        ),
+        "koşu": (
+            "Koşarken dizin her adımda bükülür. Menteşe gibi çalışarak bacağın hareketini yönlendirir.",
+            "Tırmanış sırasında kalçanın birçok yöne dönebilmesi neden yararlıdır?",
+        ),
+    }
+    text, question = examples[domain]
     return call(
         "generate_check_question",
         concept=CONCEPT,
         analogy_domain=domain,
-        text="Bir robot kolunun menteşesi gibi dirsek de açılıp kapanır.",
-        limit="Canlı eklemler metalden oluşmaz.",
-        question="Dirsek hareketli midir?",
+        text=changes.get("text", text),
+        limit=changes.get("limit", "Canlı eklemler metalden oluşmaz."),
+        question=changes.get("question", question),
         rubric="Gizli değerlendirme ölçütü",
     )
 
@@ -264,3 +292,143 @@ class IntegrationTests(unittest.TestCase):
             )
         rows = repo.summary()["by_length"]
         self.assertEqual([r["rate"] for r in rows], [0, 1])
+
+    def test_bad_limit_and_copied_sentence_are_replaced_before_saving(self):
+        statement = "Göğüs kafesi bir kask gibi iç organları korur."
+        self.responses = start("fizik")[:1] + [
+            [
+                lesson(
+                    "fizik",
+                    text=statement,
+                    limit="İç organları koruduğu detayına analojide yer verilmez.",
+                )
+            ],
+            [
+                lesson(
+                    "fizik",
+                    text=statement + " Kask darbeyi dağıtır.",
+                    question="Göğüs kafesi bir kask gibi iç organları korur mu?",
+                )
+            ],
+            [lesson("fizik")],
+        ]
+        events = self.chat()
+        self.assertEqual([e["type"] for e in events].count("explanation"), 1)
+        self.assertNotIn("kask", str(events))
+        self.assertIn("somut", self.requests[2]["messages"][-1]["content"])
+        self.assertIn("farklı", self.requests[3]["messages"][-1]["content"])
+        with db.get_conn() as conn:
+            self.assertEqual(
+                conn.execute("SELECT COUNT(*) FROM questions").fetchone()[0], 1
+            )
+
+    def test_second_turn_corrects_misconception_and_rejects_question_as_text(self):
+        duplicate = "Koşarken dizin hangi yönde hareket eder?"
+        self.responses = (
+            start("futbol")
+            + [
+                [call("evaluate_answer", correct=False, note="Konu dışı.")],
+                [call("update_profile")],
+                [call("get_profile"), call("retrieve_curriculum")],
+                [lesson("koşu", text=duplicate, question=duplicate)],
+                [lesson("koşu")],
+            ]
+            + answer(True)
+        )
+        first = self.chat(student=2)
+        token = first[-2]["session_id"]
+        second = self.chat(token, "Kaslar kemikleri iter.", student=2)
+        response = next(e for e in second if e["type"] == "evaluation")
+        self.assertFalse(response["correct"])
+        self.assertIn("çeker", response["note"])
+        self.assertIn("zıt kas", response["note"])
+        self.assertNotIn("Konu dışı", response["note"])
+        evaluation_context = json.loads(self.requests[2]["messages"][1]["content"])
+        self.assertIn("kavram_yanilgilari", evaluation_context)
+        self.assertEqual(first[-3]["text"], evaluation_context["önceki_anlatım"])
+        self.assertNotIn(duplicate, str(second))
+        self.assertIn("Koşarken", second[-3]["text"])
+        self.assertNotEqual(second[-3]["text"], second[-2]["question"])
+        updated = second[-2]["session_id"]
+        self.assertNotEqual(updated, token)
+        self.assertEqual(second[-3]["session_id"], updated)
+        third = self.chat(updated, "Kalça çok yönlü hareket eder.", student=2)
+        self.assertTrue(third[-2]["correct"])
+        self.assertEqual([r["correct"] for r in repo.history(2)], [1, 0])
+
+    def test_negated_misconception_is_not_an_error(self):
+        self.responses = start("robotik") + answer(True)
+        token = self.chat()[-2]["session_id"]
+        result = self.chat(
+            token, "Kaslar kemikleri iter demek yanlıştır. Kaslar itmez, çeker."
+        )
+        self.assertTrue(result[-2]["correct"])
+
+    @unittest.skipUnless(shutil.which("node"), "Frontend testi Node.js gerektirir")
+    def test_frontend_uses_latest_session(self):
+        self.responses = (
+            start("fizik") + answer(False) + start("robotik") + answer(True)
+        )
+        first = self.chat()
+        second = self.chat(first[-2]["session_id"], "hayır")
+        third = self.chat(second[-2]["session_id"], "evet")
+        result = subprocess.run(
+            [
+                "node",
+                "--experimental-vm-modules",
+                str(Path(__file__).with_name("session.mjs")),
+            ],
+            input=json.dumps([first, second, third]),
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_curriculum_corrections(self):
+        misconceptions = retrieve_curriculum("iskelet_sistemi")["kavram_yanilgilari"]
+        for answer_text, expected in (
+            ("Kaslar hem itebilir hem çekebilir.", "çeker"),
+            ("Kemikler cansızdır.", "canlı"),
+            ("Tendon kemiği kemiğe bağlar.", "kası kemiğe"),
+            ("Kaldıraçlar her zaman kuvvetten kazandırır.", "kaybettirip"),
+            ("Kalp kası istemli çalışır.", "istemsiz"),
+        ):
+            with self.subTest(answer=answer_text):
+                review = evaluate_answer(
+                    Evaluation(correct=False, note="Konu dışı."),
+                    answer_text,
+                    misconceptions,
+                )
+                self.assertIn(expected, review.note)
+        for answer_text in (
+            "Kaslar kemikleri itmez, çeker.",
+            "Kaslar kemikleri iter mi?",
+        ):
+            review = Evaluation(correct=True, note="Değerlendirme korunur.")
+            self.assertEqual(
+                evaluate_answer(review, answer_text, misconceptions), review
+            )
+
+    def test_reject_old_question_and_yes_no_after_retry(self):
+        self.responses = (
+            start("fizik")
+            + answer(False)
+            + start("robotik")[:1]
+            + [
+                [
+                    lesson(
+                        "robotik",
+                        question="Hangi eklem türü bir kapının hareketini taklit edebilir, neden?",
+                    )
+                ],
+                [lesson("robotik", question="Omuz hareketli midir?")],
+                [lesson("robotik")],
+            ]
+        )
+        token = self.chat()[-2]["session_id"]
+        events = self.chat(token, "hayır")
+        self.assertEqual(events[-2]["type"], "check_question")
+        self.assertIn("Topu", events[-2]["question"])
+        self.assertEqual(len(repo.history(1)), 1)

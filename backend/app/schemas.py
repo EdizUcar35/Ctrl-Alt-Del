@@ -72,12 +72,28 @@ class Chat(StrictModel):
 class Lesson(StrictModel):
     concept: str = Field(min_length=2, max_length=80)
     analogy_domain: str = Field(min_length=2, max_length=50)
-    text: str = Field(min_length=20, max_length=1800)
-    limit: str = Field(min_length=5, max_length=500)
-    question: str = Field(min_length=5, max_length=450)
+    text: str = Field(
+        min_length=20,
+        max_length=1800,
+        description="Soru içermeyen, seçilen alana özgü somut analojili anlatım.",
+    )
+    limit: str = Field(
+        min_length=5,
+        max_length=500,
+        description="Açıklamayla tutarlı somut bir biyolojik fark.",
+    )
+    question: str = Field(
+        min_length=5,
+        max_length=450,
+        description="Farklı bir olayda uygulama ve gerekçe isteyen tek yeni soru.",
+    )
     rubric: str = Field(min_length=3, max_length=500)
 
 
 class Evaluation(StrictModel):
     correct: bool
-    note: str = Field(min_length=3, max_length=500)
+    note: str = Field(
+        min_length=3,
+        max_length=500,
+        description="Yanıtı gerekçelendir. Varsa müfredattaki kavram yanılgısını açıkça düzelt.",
+    )

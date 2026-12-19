@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from . import llm
 from . import repository as repo
 from .curriculum import retrieve_curriculum
+from .quality import LessonIssue, evaluate_answer, validate_lesson
 from .schemas import Chat, Evaluation, Lesson, normalize, safety_message
 
 MAX_STEPS = 8
@@ -20,14 +21,23 @@ Her adımda izin verilen araçlardan gerekeni çağır. Yanıtın tamamı araç 
 Profil ve müfredatı incele. Yakın tarihli başarıları daha çok dikkate al.
 Öğrencinin istediği kavramı seç. Farklı konularda iskelet sistemine geri dön.
 İlgilerinden birini seçerek özgün, yaşa uygun kısa bir analoji kur. Tercihleri uygula.
-Analoji sınırını limit alanında açıkla. Tek bir kavrayış sorusu ve gizli değerlendirme
-ölçütü (rubric) üret. Soruda yanıtı verme. Önceki yanlışta AYNI kavramı yeni alandan anlat.
+generate_check_question için şu alanları ayrı ayrı hazırla:
+- text: Seçilen alandan somut bir olayla başlayıp bunun biyolojik karşılığını ve nedenini
+2-4 bildirme cümlesiyle açıkla. Bu alanda soru sorma. Alanın adını yazmakla yetinme.
+- limit: Benzetmedeki nesnenin gerçek yapıdan ayrıldığı somut bir özellik seç.
+Anlatımda bir ayrıntının atlandığını iddia etme. Yazdığın açıklamayla çelişmediğini kontrol et.
+- question: Anlatımdaki ifadeyi tekrar etme. Kavramı farklı bir durumda uygulamasını iste.
+Yeni bir durum ver ve sonucunu gerekçelendirmesini iste. Evet/hayır veya ezber sorusu sorma.
+- rubric: Bu transfer sorusunun doğru yanıtında aranacak bilimsel gerekçeyi yaz, öğrenciye gösterme.
+Önceki yanlışta AYNI kavramı farklı bir alanla yeniden anlat, yeni bir örnek ve yeni bir soru üret.
 Cevap varsa önceki soruyu ve ölçütünü kullan, anlamca eşdeğer cevabı kabul et.
-Değerlendirme notunda doğru düşünceyi veya yanılgıyı kısa açıkla. Gizli ölçütü kopyalama. Sonucu update_profile ile kaydet."""
+Cevabı kavram_yanilgilari ile karşılaştır. Soru dışında bile olsa yanlış iddiayı açıkça düzelt,
+doğrusunu gerekçesiyle açıkla. Tek başına 'konu dışı' demek yeterli değildir.
+Öğrenci yanlış fikri reddediyorsa ona bu yanılgıyı atfetme. Gizli ölçütü kopyalama. Sonucu update_profile ile kaydet."""
 DESCRIPTIONS = {
     "get_profile": "İlgi alanlarını, tercihleri ve son denemeleri oku.",
     "retrieve_curriculum": "İskelet sistemi kavramlarını ve hedeflerini getir.",
-    "generate_check_question": "Anlatımı, sınırını, kontrol sorusunu ve ölçütü hazırla.",
+    "generate_check_question": "Anlatım ve tutarlı sınır yaz. Öğrenciye farklı bir durumda uygulama sorusu sor.",
     "evaluate_answer": "Son soruya verilen öğrenci cevabını değerlendir.",
     "update_profile": "Doğrulanmış değerlendirmeyi mevcut öğrenciye kaydet.",
 }
@@ -95,8 +105,16 @@ def available(previous, evaluation, saved, profile, curriculum, domains):
 async def run(chat: Chat, client, pending=None):
     previous, domains = pending or (None, [])
     context = {"konu": repo.TOPIC, "öğrenci_mesajı": chat.message}
+    misconceptions = []
     if previous:
+        topic = retrieve_curriculum("iskelet_sistemi")
+        if not topic:
+            raise llm.ModelError
+        misconceptions = topic["kavram_yanilgilari"]
         context.update(
+            önceki_anlatım=previous.text,
+            önceki_sınır=previous.limit,
+            kavram_yanilgilari=misconceptions,
             soru=previous.question,
             ölçüt=previous.rubric,
             kavram=previous.concept,
@@ -138,7 +156,7 @@ async def run(chat: Chat, client, pending=None):
                     reviewed = Evaluation.model_validate(args)
                     if safety_message(reviewed.note):
                         raise ValueError
-                    evaluation = reviewed
+                    evaluation = evaluate_answer(reviewed, chat.message, misconceptions)
                     result, summary = (
                         evaluation.model_dump(),
                         "Cevap ölçütle karşılaştırıldı.",
@@ -171,6 +189,7 @@ async def run(chat: Chat, client, pending=None):
                         for k in ("concept", "analogy_domain")
                     ) or safety_message(encode(args)):
                         raise ValueError
+                    validate_lesson(lesson, previous)
                     token = await asyncio.to_thread(
                         repo.save_question, chat.student_id, lesson, domains
                     )
@@ -192,6 +211,12 @@ async def run(chat: Chat, client, pending=None):
                         "session_id": token,
                     }
                     return
+            except LessonIssue as issue:
+                result = {
+                    "error": str(issue),
+                    "retry": "Dersin tüm alanlarını birlikte yeniden üret.",
+                }
+                summary = "Anlatım ve soru yeniden düzenleniyor."
             except (ValidationError, ValueError, TypeError):
                 result = {
                     "error": "Şemaya ve izin verilen değerlere uygun biçimde tekrar çağır."
