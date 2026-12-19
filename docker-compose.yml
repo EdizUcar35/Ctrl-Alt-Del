@@ -1,0 +1,28 @@
+# Tüm uygulamayı tek komutla ayağa kaldırır:  docker compose up -d --build
+#
+#   Tarayıcı ──> web (Nginx, port 80) ──/api/──> backend (FastAPI, port 8000) ──> SQLite (./data/app.db)
+#
+services:
+  backend:
+    build: ./backend
+    env_file: .env                # API anahtarları burada; .env asla GitHub'a gitmez
+    volumes:
+      - ./data:/app/data          # SQLite dosyası container silinse bile sunucuda kalır
+    expose:
+      - "8000"                    # sadece iç ağda açık, dışarıdan doğrudan erişilemez
+    restart: unless-stopped       # çökerse veya sunucu yeniden başlarsa kendini açar
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  web:
+    build: ./frontend             # React'i derler, çıktıyı Nginx ile sunar
+    ports:
+      - "80:80"                   # dış dünyaya açılan tek kapı
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - backend
+    restart: unless-stopped

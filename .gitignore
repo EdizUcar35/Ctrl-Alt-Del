@@ -1,0 +1,22 @@
+# Gizli bilgiler — ASLA GitHub'a gitmez
+.env
+
+# Veritabanı dosyası (sunucuda kalır)
+data/
+*.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node
+node_modules/
+dist/
+
+# İşletim sistemi / editör
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
