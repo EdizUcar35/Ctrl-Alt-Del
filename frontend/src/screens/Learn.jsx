@@ -6,6 +6,7 @@ import Speak, { canSpeak, stopSpeech } from '../Speak.jsx'
 import { learningCopy } from '../ageProfiles.mjs'
 import StepwiseText from '../StepwiseText.jsx'
 import LeverAnimation from '../LeverAnimation.jsx'
+import { leverVisualIndex } from '../lessonVisuals.mjs'
 
 const STEP = {
   get_profile: 'Profilin okunuyor', retrieve_curriculum: 'Konunun kazanımları getiriliyor',
@@ -27,8 +28,7 @@ export default function Learn({ student, active = true, onBusy, onSwitch }) {
   const canSend = phase === 'ready' || awaitingAnswer
   const steps = agentSteps(events, busy)
   // A static teaching aid, not model output. At most one per topic.
-  const curriculumMatches = events.some(e => e.type === 'tool_result' && e.name === 'retrieve_curriculum' && /destek ve hareket/i.test(String(e.summary ?? '')))
-  const visualIndex = events.findIndex(e => e.type === 'explanation' && (curriculumMatches || /kaldıraç|dirsek/i.test(String(e.text ?? ''))))
+  const visualIndex = leverVisualIndex(events)
 
   useEffect(() => { onBusy?.(busy) }, [busy, onBusy])
   useEffect(() => () => stopSpeech(), [])

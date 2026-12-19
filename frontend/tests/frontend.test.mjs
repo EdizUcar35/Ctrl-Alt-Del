@@ -44,7 +44,9 @@ test('First question, wrong answer and replacement session', () => {
   assert.equal(resolveTurn([{ type: 'evaluation', correct: false }, replacement, done]).session, replacement.session_id)
 })
 test('Correct and final wrong answer clear session', () => {
-  for (const correct of [true, false]) assert.deepEqual(resolveTurn([{ type: 'evaluation', correct }, done]), { phase: 'complete', session: null, error: null })
+  assert.deepEqual(resolveTurn([{ type: 'evaluation', correct: true }, done]), { phase: 'complete', session: null, error: null })
+  assert.deepEqual(resolveTurn([{ type: 'evaluation', correct: false }, { type: 'handoff' }, done]), { phase: 'handoff', session: null, error: null })
+  assert.equal(resolveTurn([{ type: 'evaluation', correct: false }, done]).phase, 'failed')
 })
 test('Safety and handoff are terminal, error plus handoff is not duplicated', () => {
   assert.deepEqual(resolveTurn([question, { type: 'safety' }, done]), { phase: 'safety', session: null, error: null })

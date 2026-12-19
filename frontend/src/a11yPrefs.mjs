@@ -1,5 +1,5 @@
 export const DEFAULTS = Object.freeze({ readable: false, large: false, tts: false, stepwise: false, calm: false })
-export function preferenceKey(studentId) { return `a11y:${studentId ?? 'misafir'}` }
+export function preferenceKey(studentId, mock = false) { return `a11y:${mock ? 'mock-v2:' : ''}${studentId ?? 'misafir'}` }
 export function readPreferences(storage, key) {
   const result = { ...DEFAULTS }
   try {
