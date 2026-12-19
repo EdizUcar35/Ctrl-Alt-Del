@@ -115,3 +115,56 @@ button:disabled { cursor: not-allowed; opacity: .56; }
 @media (max-width: 800px) { .learning-layout { grid-template-columns: minmax(0,1fr); } .agent-panel { position: static; } }
 @media (max-width: 600px) { .app-header { padding: 15px 0; } .app-nav { width: 100%; } .app-nav button { flex: 1 1 auto; padding-inline: 8px; } .student-grid, .metrics-grid { grid-template-columns: minmax(0,1fr); } .main-content { padding-top: 20px; } .user-bubble { max-width: 95%; } }
 @media (prefers-reduced-motion: reduce) { .status-dot.working { animation: none; } }
+
+/* Theme is a browser preference, independent of the selected student. */
+.app-nav .theme-toggle { display: inline-grid; place-items: center; flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 9px; }
+.theme-toggle svg { width: 21px; height: 21px; display: block; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #101010;
+  --color-ink: #f2f2f2;
+  --muted: #bdbdbd;
+  --line: #3b3b3b;
+  --shadow: 0 12px 32px #00000026;
+  --dark-surface: #1c1c1c;
+  --dark-inset: #151515;
+  --dark-accent: #b6c2ff;
+  --dark-tint: #292929;
+}
+:root[data-theme="dark"] :focus-visible { outline-color: var(--dark-accent); }
+:root[data-theme="dark"] .app-nav { background: var(--dark-inset); }
+:root[data-theme="dark"] .app-nav button { color: var(--muted); }
+:root[data-theme="dark"] .app-nav button:hover:not(:disabled) { background: var(--dark-surface); }
+:root[data-theme="dark"] .app-nav button.nav-active { background: var(--dark-tint); color: var(--dark-accent); box-shadow: none; }
+:root[data-theme="dark"] :is(.student-card, .panel, .skip-link) { background: var(--dark-surface); color: var(--color-ink); }
+:root[data-theme="dark"] .secondary-button { background: var(--dark-surface); color: var(--dark-accent); border-color: #555555; }
+:root[data-theme="dark"] :is(.student-card, .secondary-button):hover:not(:disabled) { border-color: var(--dark-accent); }
+:root[data-theme="dark"] :is(.eyebrow, .text-link, .card-arrow) { color: var(--dark-accent); }
+/* Keep large dark surfaces neutral; reserve the brand accent for actions and highlights. */
+:root[data-theme="dark"] .hero { background: radial-gradient(ellipse at 95% 0%, #333333 0%, transparent 65%), #1b1b1b; border: 1px solid var(--line); }
+:root[data-theme="dark"] .hero .eyebrow { color: var(--dark-accent); }
+:root[data-theme="dark"] .hero p:not(.eyebrow) { color: #dedede; }
+:root[data-theme="dark"] .user-bubble { background: #303030; border: 1px solid #505050; }
+:root[data-theme="dark"] .bubble-label { color: #d6d6d6; }
+:root[data-theme="dark"] :is(.avatar, .step-icon, .example-button, .question-card) { background: var(--dark-tint); color: var(--color-ink); }
+:root[data-theme="dark"] :is(.example-button, .question-card) { border-color: #555555; }
+:root[data-theme="dark"] :is(.avatar, .step-icon, .example-button) { color: var(--dark-accent); }
+:root[data-theme="dark"] :is(.empty-state, .preference, .concept-list li) { background: var(--dark-inset); }
+:root[data-theme="dark"] .learning-status { color: var(--muted); }
+:root[data-theme="dark"] .status-dot { background: #b0b0b0; }
+:root[data-theme="dark"] .status-dot.working, :root[data-theme="dark"] .bar-fill { background: #9baaff; }
+:root[data-theme="dark"] .bar-track { background: #3b3b3b; }
+:root[data-theme="dark"] .notice { background: #262626; border-color: #505050; color: #eeeeee; }
+:root[data-theme="dark"] :is(.notice-good, .step-done) { background: #17382d; border-color: #386e55; color: #a2e8c0; }
+:root[data-theme="dark"] :is(.notice-warn, .analogy-limit, .mock-notice, .small-sample) { background: #392d18; color: #ffe2a1; }
+:root[data-theme="dark"] :is(.notice-warn, .mock-notice) { border-color: #866a36; }
+:root[data-theme="dark"] .notice-error { background: #40232a; border-color: #9b4f5c; color: #ffc1ca; }
+:root[data-theme="dark"] .concept-list strong { color: #ffc1ca; }
+:root[data-theme="dark"] :is(.composer textarea, .profile-form input:not([type=checkbox])) { background: var(--dark-inset); color: var(--color-ink); border-color: #777777; }
+:root[data-theme="dark"] :is(.composer textarea, .profile-form input)::placeholder { color: #b0b0b0; opacity: 1; }
+:root[data-theme="dark"] .preference input { accent-color: #aebaff; }
+@media (max-width: 600px) {
+  .app-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.65fr) 44px; }
+  .app-nav button { min-width: 0; padding-inline: 5px; font-size: .8rem; line-height: 1.2; overflow-wrap: anywhere; }
+  .app-nav .theme-toggle { min-width: 44px; padding: 0; align-self: center; }
+}
