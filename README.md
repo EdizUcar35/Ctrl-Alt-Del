@@ -15,11 +15,11 @@ Giriş gerekmiyor. Açılış ekranında üç sentetik demo öğrencisinden biri
 
 ## Agentic Mimari
 
-Model her turda yalnız o aşamada izin verilen araçları çağırır. Sunucu çağrıları doğrular, araçları çalıştırır ve sonuçlarını sonraki model adımına iletir. “Agent adımları” paneli yalnızca tamamlanan işlemleri SSE üzerinden gösterir. Reddedilen taslaklar öğrenciye gösterilmez.
+Agent tek bir prompt ile metin döndürmez. Araç çağırır, sonucu ölçer ve yanlış cevapta stratejisini değiştirir. Her adım arayüzdeki "Agent adımları" panelinde canlı (SSE) olarak gösterilir.
 
 - **Kullanılan LLM Sağlayıcı / Model:** Google Gemini — `gemini-3.5-flash-lite` (OpenAI uyumlu uç nokta). Katman sağlayıcıdan bağımsızdır; model yalnızca `.env` ile seçilir. Organizasyonun Claude Haiku 5.5 anahtarı da test edildi (bkz. Bilinen Kısıtlar). Model seçimi ölçüme dayalıdır: [ADR-0011](docs/adr/0011-model-secimi.md), [ADR-0012](docs/adr/0012-anthropic-haiku-gemini-yedek.md).
 - **Agent Araçları (Tools):**
-  - `get_profile` — tercihler, ilgi alanları ve son sekiz deneme. Sunucu bu geçmişle alanları sıralar
+  - `get_profile` — ilgi alanları, tercihler, önceki denemeler ve işe yarayan analojiler
   - `retrieve_curriculum` — konunun kazanımları, kavramları, kavram yanılgıları ve analoji sınırları (`backend/app/data/curriculum.json`)
   - `generate_check_question` — kavramı yeni bir durumda uygulatan kontrol sorusu
   - `evaluate_answer` — cevabı ölçütle karşılaştırır, kavram yanılgısını tespit eder
@@ -27,7 +27,7 @@ Model her turda yalnız o aşamada izin verilen araçları çağırır. Sunucu �
 - **Çok Adımlı Akış:**
   1. Öğrenci zorlandığı konuyu yazar → agent `get_profile` ve `retrieve_curriculum` ile öğrenciyi ve konuyu tanır.
   2. Agent konuyu öğrencinin ilgi alanından bir analojiyle anlatır, analojinin gerçek bilimden **nerede ayrıldığını** belirtir ve `generate_check_question` ile kontrol sorusu sorar.
-  3. Öğrenci cevaplar → `evaluate_answer` değerlendirir, `update_profile` kaydeder. Yanlışsa agent **farklı bir alandan** yeni analoji kurar; doğruysa oturum tamamlanır. Üçüncü yanlışta öğrenci öğretmenine yönlendirilir. Öğretmen paneli bu kayıtlardan sınıf geneli özet üretir.
+  3. Öğrenci cevaplar → `evaluate_answer` değerlendirir, `update_profile` kaydeder. Yanlışsa agent **farklı bir alandan** yeni analoji kurar; doğruysa oturum tamamlanır. Öğretmen paneli bu kayıtlardan sınıf geneli özet üretir.
 
 ```
 Tarayıcı (React) ──HTTP/HTTPS──> Nginx ──/api/ (SSE)──> FastAPI Agent ──> Araçlar ──> SQLite + müfredat verisi
@@ -42,7 +42,7 @@ Tarayıcı (React) ──HTTP/HTTPS──> Nginx ──/api/ (SSE)──> FastAP
 - **Frontend:** React + Vite (production build, Nginx ile statik sunulur), SSE ile canlı agent adımları
 - **Backend:** Python 3.12, FastAPI, httpx (LLM çağrıları), Pydantic şema doğrulama
 - **Veritabanı:** SQLite (Docker volume ile kalıcı — [ADR-0005](docs/adr/0005-veritabani-sqlite.md))
-- **Deploy Yöntemi:** Docker Compose + Nginx (container içinde), healthcheck ve `restart: unless-stopped`; HTTPS Let's Encrypt; ufw ile yalnızca 22/80/443 açık, backend dışarıya kapalı ([ADR-0006](docs/adr/0006-deploy-docker-compose-nginx.md), [ADR-0010](docs/adr/0010-gizli-bilgi-ve-sunucu-guvenligi.md), [ADR-0013](docs/adr/0013-https-lets-encrypt.md))
+- **Deploy Yöntemi:** Docker Compose + Nginx (container içinde), healthcheck ve `restart: unless-stopped`; HTTPS Let's Encrypt; ufw ile yalnızca 22/80/443 açık, backend dışarıya kapalı; güvenlik başlıkları, CORS kapalı; `/api/chat` için Nginx'te IP başına istek sınırı, backend'de gövde boyutu / içerik türü / cross-site koruması ([ADR-0006](docs/adr/0006-deploy-docker-compose-nginx.md), [ADR-0010](docs/adr/0010-gizli-bilgi-ve-sunucu-guvenligi.md), [ADR-0013](docs/adr/0013-https-lets-encrypt.md), [ADR-0014](docs/adr/0014-nginx-ip-basi-istek-siniri.md))
 - **Kullanılan Hazır Template / Starter / MCP (varsa):** Vite React yapısı temel alındı; HTTPS için certbot (Let's Encrypt) Docker imajı. Geliştirmede Claude Code ve Claude kullanıldı.
 
 ## Kurulum ve Çalıştırma (Lokal)
@@ -54,8 +54,6 @@ Tarayıcı (React) ──HTTP/HTTPS──> Nginx ──/api/ (SSE)──> FastAP
      - Backend: `cd backend && pip install -r requirements.txt && DB_PATH=../data/app.db uvicorn app.main:app --reload`
      - Frontend: `cd frontend && npm install && npm run dev` → http://localhost:5173
    - Model bağlantı testi (gerçek model, geçici SQLite): `docker compose exec -T backend python -m app.check_model`
-
-[Agent doğrulaması ve jüri için teknik notlar](docs/12-final.md) · [Backend kurulumu](docs/09-backend-kurulum.md)
 
 Sunucu kurulumu adım adım: [docs/DEPLOY.md](docs/DEPLOY.md)
 

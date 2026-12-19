@@ -17,5 +17,8 @@ ADR her işlem için değil, **her karar** için yazılır. "Nginx'i kurdum" bir
 | [0009](0009-yonlendirme-yerine-kesif.md) | Alan yönlendirmesi yerine keşif; stil etiketi yerine ölçüme dayalı uyarlama | Kabul |
 | [0010](0010-gizli-bilgi-ve-sunucu-guvenligi.md) | Gizli bilgi yönetimi ve sunucu güvenliği | Kabul |
 | [0011](0011-model-secimi.md) | Model seçimi: gemini-3.5-flash-lite (ölçüme dayalı) | Kabul |
+| [0012](0012-anthropic-haiku-gemini-yedek.md) | Claude Haiku 5.5'e geçiş, Gemini yedekte | Önerildi |
+| [0013](0013-https-lets-encrypt.md) | HTTPS: Let's Encrypt, sunucu tarafı override | Kabul |
+| [0014](0014-nginx-ip-basi-istek-siniri.md) | Nginx'te IP başına istek sınırı (/api/chat) | Kabul |
 
 Yeni ADR eklerken [şablonu](template.md) kopyalayın, numarayı bir artırın, bu tabloya ekleyin.
