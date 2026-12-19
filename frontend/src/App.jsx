@@ -15,7 +15,7 @@ export default function App() {
   return (
     <main style={{ fontFamily: 'system-ui', padding: 32 }}>
       <h1>Ctrl Alt Del — Group 13</h1>
-      {health && <p>Backend: {health.status} · Veritabanı: {health.db} · Öğrenci sayısı: {health.students}</p>}
+      {health && <p>Backend: {health.status} · Veritabanı: {health.db}</p>}
       {error && <p style={{ color: 'crimson' }}>Backend'e ulaşılamadı: {error}</p>}
       {!health && !error && <p>Kontrol ediliyor…</p>}
     </main>

@@ -1,4 +1,6 @@
 """SQLite bağlantısı ve tablo kurulumu (ADR-0005)."""
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 import os
 import sqlite3
 from pathlib import Path
@@ -29,15 +31,29 @@ CREATE TABLE IF NOT EXISTS attempts (
 """
 
 
-def get_conn() -> sqlite3.Connection:
+@contextmanager
+def get_conn() -> Iterator[sqlite3.Connection]:
+    """Başarıda commit, hatada rollback ve her durumda bağlantıyı kapat."""
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH, timeout=10)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")   # okuma/yazma çakışmalarını azaltır
-    conn.execute("PRAGMA foreign_keys=ON")
-    return conn
+    # Docker sağlık kontrolü 5 saniyede zaman aşımına uğrar.
+    with closing(sqlite3.connect(DB_PATH, timeout=2)) as conn:
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys=ON")
+        with conn:
+            yield conn
 
 
 def init_db() -> None:
     with get_conn() as conn:
+        # WAL dosyada kalıcıdır. Her istekte tekrar kip değiştirmeyiz.
+        conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA)
+
+
+def has_tables(conn: sqlite3.Connection, first: str, second: str) -> bool:
+    """Tablo adlarını SQL koduna katmadan şema kayıtlarını kontrol et."""
+    rows = conn.execute(
+        "SELECT name FROM sqlite_schema WHERE type = 'table' AND name IN (?, ?)",
+        (first, second),
+    )
+    return {row["name"] for row in rows} == {first, second}
