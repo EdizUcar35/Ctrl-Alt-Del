@@ -5,6 +5,7 @@ import Profile from './screens/Profile.jsx'
 import Teacher from './screens/Teacher.jsx'
 import { A11yProvider } from './a11y.jsx'
 import A11yPanel from './A11yPanel.jsx'
+import { ageGroup, gradeLabel } from './ageProfiles.mjs'
 
 const TABS = [['learn', 'Öğren'], ['profile', 'Profilim'], ['teacher', 'Öğretmen paneli']]
 
@@ -33,6 +34,10 @@ export default function App() {
   const [reload, setReload] = useState(0)
   const [learningBusy, setLearningBusy] = useState(false)
   const profileNotice = useRef(null)
+  useLayoutEffect(() => {
+    document.documentElement.dataset.age = tab === 'teacher' ? 'default' : ageGroup(student?.grade)
+    return () => { delete document.documentElement.dataset.age }
+  }, [student?.grade, tab])
 
   useEffect(() => {
     if (tab === 'profile' && !student) profileNotice.current?.focus()
@@ -114,7 +119,7 @@ export default function App() {
               {students?.map(s => (
                 <button key={s.id} onClick={() => setStudent(s)} className="student-card">
                   <span className="avatar" aria-hidden="true">{s.name?.[0] || '?'}</span>
-                  <span className="min-w-0"><strong>{s.name}</strong><span className="muted block text-sm">{s.grade}. sınıf</span><span className="interest-list">{s.interests?.length ? s.interests.join(' · ') : 'İlgi alanı eklenebilir'}</span></span>
+                  <span className="min-w-0"><strong>{s.name}</strong><span className="muted block text-sm">{gradeLabel(s.grade)}</span><span className="interest-list">{s.interests?.length ? s.interests.join(' · ') : 'İlgi alanı eklenebilir'}</span></span>
                   <span className="card-arrow" aria-hidden="true">→</span>
                 </button>
               ))}

@@ -196,3 +196,11 @@ button:disabled { cursor: not-allowed; opacity: .56; }
 }
 @media (max-width: 365px) { .app-nav { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 .speak-btn { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; }
+:root[data-age="cocuk"] { --age-scale: 118%; }
+:root[data-age="cocuk"] button { min-height: 52px; border-radius: 16px; }
+:root[data-age="cocuk"] .learning-layout { grid-template-columns: minmax(0,1fr); }
+:root[data-age="cocuk"] .agent-panel { display: none; }
+:root[data-age="universite"] { --age-scale: 95%; }
+/* Keep size controls aligned with the age-adjusted navigation. */
+:root[data-age="cocuk"] .app-nav :is(.theme-toggle, .a11y-toggle) { height: 52px; }
+@media (max-width: 600px) { :root[data-large="true"] .app-nav, :root[data-age="cocuk"] .app-nav { grid-template-columns: repeat(3,minmax(0,1fr)); } }

@@ -15,3 +15,11 @@ test('Invalid, unavailable or unexpected stored settings use safe defaults', () 
   assert.deepEqual(readPreferences({getItem(){throw Error()}},'a'),DEFAULTS)
   assert.doesNotThrow(()=>writePreferences({setItem(){throw Error()}},'a',DEFAULTS))
 })
+import { ageGroup, gradeLabel, learningCopy } from '../src/ageProfiles.mjs'
+import { students } from '../src/mock.js'
+test('Four age groups and their labels match the roadmap', async () => {
+  assert.deepEqual([3,8,11,14].map(ageGroup),['cocuk','ortaokul','lise','universite'])
+  assert.deepEqual([3,8,11,14].map(gradeLabel),['3. sınıf','8. sınıf · LGS','11. sınıf · YKS','Üniversite 2. sınıf'])
+  assert.deepEqual((await students()).map(s=>s.grade),[3,8,11,14])
+  assert.equal(ageGroup(null),'default'); assert.equal(learningCopy(14).question,'Kavram kontrolü')
+})
