@@ -5,7 +5,7 @@
 - [Agent](../backend/app/agent.py) değerlendirmeden önce modele önceki soruyu, açıklamayı, analoji sınırını, özel ölçütü ve müfredatın kavram yanılgılarını verir. Yeni derste aynı kavram korunur ve kullanılan ilgi alanları elenir.
 - [İçerik kontrolü](../backend/app/quality.py) soru içeren anlatımı, anlatımdan kopyalanmış soruyu, önceki turdaki sorunun tekrarını ve bazı evet/hayır sorularını kayıttan önce reddeder. Büyük harf, noktalama ve boşluklar normalize edilir. Karakter benzerliği eşiği %80'dir. Analoji sınırı için atlanan bir ayrıntıdan söz eden yaygın kalıplar da reddedilir.
 - Hatalı taslak öğrenciye gönderilmez. Model, gerekçeyi araç sonucu olarak alır ve mevcut sekiz adım sınırı içinde tekrar dener. Bu işlem yeni öğrenci denemesi sayılmaz.
-- Müfredattaki beş açık yanılgı için ek bir kontrol vardır. Örneğin öğrenci kasların kemikleri ittiğini söylüyorsa “konu dışı” notunun yerine [müfredattaki](../backend/app/data/curriculum.json) düzeltme kullanılır. Olumsuz ifadeler ve sorular otomatik olarak yanlış sayılmaz. Dil kalıpları her anlam farkını yakalayamaz.
+- Model önceki soru, ölçüt, müfredat olgusu ve kavram yanılgılarını birlikte değerlendirir. “Konu dışı” gibi tek etiketli olumsuz notlar tekrar istenir. Sunucu sözcük eşleşmesiyle puan değiştirmez. Yeniden anlatımda yüksek sözcük örtüşmesi de denetlenir. Bu kontroller bilimsel doğruluğu garanti etmez.
 
 ## Oturum kimliği
 
@@ -19,7 +19,7 @@
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
 ```
 
-`-B` Python önbelleğini kapatır. `-m unittest discover` testleri bulur, `-s tests` dizini belirtir ve `-v` sonuçları tek tek gösterir. [Entegrasyon testleri](../backend/tests/test_integration.py) geçici SQLite ile modelin HTTP yanıtlarını taklit eder. [Node testi](../backend/tests/session.mjs) gerçek hook kaynak kodunu yükler. React yardımcılarını ve ağı test ortamında taklit ederek üç API yanıtını yedişer baytlık parçalar halinde işler ve giden isteklerin kimliklerini doğrular.
+`-B` Python önbelleğini kapatır. `-m unittest discover` testleri bulur, `-s tests` dizini belirtir ve `-v` sonuçları tek tek gösterir. [Entegrasyon testleri](../backend/tests/test_integration.py) geçici SQLite ile modelin HTTP yanıtlarını taklit eder. [Node testi](../backend/tests/session.mjs) gerçek hook kaynak kodunu yükler. React yardımcılarını ve ağı test ortamında taklit ederek üç ders yanıtını ve bir hata yanıtını yedişer baytlık parçalar halinde işler ve giden isteklerin kimliklerini doğrular.
 
 ## Canlı kontrol
 

@@ -13,7 +13,8 @@ const imports = {
   './mock.js': 'export {}',
   './streamProtocol.mjs': readFileSync(new URL('../../frontend/src/streamProtocol.mjs', import.meta.url), 'utf8'),
 }
-await hook.link(name => new SourceTextModule(imports[name]))
+const protocol = new SourceTextModule(imports['./streamProtocol.mjs'])
+await hook.link(name => name === './streamProtocol.mjs' ? protocol : new SourceTextModule(imports[name]))
 await hook.evaluate()
 
 const requests = []
@@ -37,3 +38,7 @@ const ids = events.slice(0, 2).map(turn => turn.find(e => e.type === 'check_ques
 assert.notEqual(ids[0], ids[1])
 assert.deepEqual(requests.map(([url]) => url), Array(3).fill('/api/chat'))
 assert.deepEqual(requests.map(([, body]) => body.session_id), [null, ...ids])
+const failure = protocol.namespace.resolveTurn(events[3])
+assert.equal(failure.phase, 'failed')
+assert.equal(failure.session, null)
+assert.equal(failure.error, events[3].find(e => e.type === 'error').message)

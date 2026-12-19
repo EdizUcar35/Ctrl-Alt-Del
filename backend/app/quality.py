@@ -30,7 +30,23 @@ def _repeats(question, text):
     return False
 
 
+def _same_example(lesson, previous):
+    # Sadece alan adı değiştirilmiş ya da sözcükleri yeniden sıralanmış örnekleri yakala.
+    def tokens(item):
+        stripped = _words(item.text).replace(_words(item.analogy_domain), " ")
+        return {word for word in stripped.split() if len(word) > 2}
+
+    left, right = tokens(lesson), tokens(previous)
+    return len(left & right) >= 4 and len(left & right) / len(left | right) >= 0.7
+
+
 def validate_lesson(lesson: Lesson, previous: Lesson | None):
+    if _words(lesson.limit) in {_words(lesson.text), _words(lesson.question)} or _words(
+        lesson.limit
+    ) in {"yok", "sinir yok", "siniri yok", "fark yok", "ayni şey"}:
+        raise LessonIssue(
+            "limit alanında analojinin açıklayamadığı somut biyolojik farkı belirt."
+        )
     if "?" in lesson.text or _repeats(lesson.question, lesson.text):
         raise LessonIssue(
             "text alanında soru sormadan benzetmeyi ve nedenini açıkla. "
@@ -42,7 +58,9 @@ def validate_lesson(lesson: Lesson, previous: Lesson | None):
         raise LessonIssue(
             "Önceki soruyu tekrarlama. Aynı kavramı yeni bir durumda sınayan soru yaz."
         )
-    if previous and _repeats(lesson.text, previous.text):
+    if previous and (
+        _repeats(lesson.text, previous.text) or _same_example(lesson, previous)
+    ):
         raise LessonIssue(
             "Yeni ilgi alanını anlatımın içinde kullanarak benzetmeyi baştan kur."
         )
@@ -57,53 +75,17 @@ def validate_lesson(lesson: Lesson, previous: Lesson | None):
         )
 
 
-# Yalnızca açık iddialar için ek kontrol. Açıklamanın kaynağı müfredattır.
-# Anahtarlar veri dosyasındaki iddiaların başlangıcıdır, dizi sırasına bağlı değildir.
-_CLAIMS = {
-    "kaslar": r"\bkas(?:lar)?\s+(?:kemik\w*\s+|kemiği\s+)?(?:hem\s+)?(?:iter|itiyor|itebilir|iterek|itmektedir)\b",
-    "kemikler": r"\bkemik(?:ler)?\s+(?:bir\s+)?cansiz(?:dir|lar)?\b",
-    "tendon": r"\btendon(?:lar)?\s+kemi[kğ]\w*\s+kemi[kğ]\w*\s+bağla(?:r|yor|yabilir)\b",
-    "kaldiraçlar": r"\bkaldiraç\w*\s+(?:her zaman|daima)\s+kuvvetten\s+kazan(?:ir|dirir)\b",
-    "kalp kasi": r"\bkalp kasi\s+(?:da\s+)?(?:iskelet kasiyla ayni şekilde\s+)?istemli(?:dir)?\b",
-}
-
-
-def evaluate_answer(
-    review: Evaluation, answer: str, misconceptions: list[str]
-) -> Evaluation:
-    """Yanıt doğrudan bir yanılgıysa 'konu dışı' gibi geri bildirimi düzelt."""
-    assertion = normalize(answer)
-    if "?" in assertion or re.search(
-        r"\b(?:yanliş|değil|hatali|doğru değil|itemez|itmez|sanirdim|saniyordum|yanilgi)\w*",
-        assertion,
-    ):
-        return review
-    for entry in misconceptions:
-        claim, marker, correction = entry.partition("(Yanlış:")
-        key = normalize(claim)
-        pattern = next(
-            (
-                pattern
-                for prefix, pattern in _CLAIMS.items()
-                if key.startswith(prefix + " ")
-            ),
-            None,
+def validate_feedback(review: Evaluation):
+    """Notu kalite açısından denetle. Doğruluk kararını yalnızca model verir."""
+    if not review.correct and _words(review.note) in {
+        "konu dişi",
+        "konu dişi cevap",
+        "yanliş",
+        "yanliş cevap",
+        "ilgisiz",
+        "tekrar dene",
+    }:
+        raise LessonIssue(
+            "note alanında öğrencinin açıklamasını ölçütle karşılaştır. Yanlış fikri "
+            "müfredattaki olguyla gerekçeli düzelt. Yalnızca bir etiket verme."
         )
-        if marker and pattern and re.search(pattern, assertion):
-            fact = correction.removesuffix(")").strip().replace(";", ".")
-            if not fact:
-                continue
-            # Yanılgı metni modelin kendi sözleriyle düzeltilebilmişse notunu koru.
-            if not review.correct and normalize(fact).rstrip(".") in normalize(
-                review.note
-            ):
-                return review
-            return Evaluation(
-                correct=False,
-                note=". ".join(
-                    sentence[0].upper() + sentence[1:]
-                    for sentence in fact.split(". ")
-                    if sentence
-                ),
-            )
-    return review

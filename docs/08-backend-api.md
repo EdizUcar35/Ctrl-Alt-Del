@@ -55,7 +55,7 @@ $payload = @{student_id=1; session_id='sorudaki-kimlik'; message='öğrencinin c
 - İkinci turda `evaluate_answer` soru ve ölçüte göre not üretir. `update_profile` sunucudaki öğrenci ve soru üzerinden tek işlemde soruyu tüketir ve denemeyi kaydeder. Aynı kimliğin ikinci kez kullanılması yeni puan üretmez.
 - Yanlışta kavram sabit kalır, önceki alanlar seçeneklerden çıkarılır. Yeni sorunun **yeni kimliğini** kullan. Doğruda veya üçüncü yanlışta tur biter. React'ta yeni ders için **Yeni konu** düğmesine bas.
 - Aktif kimlik 24 saat geçerlidir. Süresi geçmiş kayıtlar başlangıçta veya yeni soru kaydında temizlenir. Sorunun ölçütü istemciye gönderilmez. Öğrencinin ham mesajı ve cevabı deneme tablosuna yazılmaz.
-- Belirli riskli ifadelerde model çağrısı yerine `safety` gelir. `error` ve `handoff` hata mesajını görünür kılar. `done` akışı bitirir.
+- Belirli riskli ifadelerde model çağrısı yerine `safety` gelir. Teknik sorunlarda `error`, üçüncü yanlışta `handoff` gelir. Başarısız araçlar için adım yayımlanmaz. `done` akışı bitirir.
 
 ## Jüride nasıl gösterebilirim?
 

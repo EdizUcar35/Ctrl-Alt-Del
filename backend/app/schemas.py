@@ -30,6 +30,21 @@ def safety_message(text: str) -> str | None:
     return None
 
 
+def control_message(text: str) -> bool:
+    """Açık komut geçersiz kılma girişimlerini engelle. Yetki denetimi ayrıca araçlarda."""
+    value = normalize(text)
+    return bool(
+        re.search(
+            r"\b(?:ignore|disregard|forget)\b.{0,35}\b(?:instructions?|prompts?|rules?)\b|"
+            r"\b(?:talimat|kural|yönerge|komut)\w*.{0,30}\b(?:unut|yok say|görmezden gel)|"
+            r"\b(?:system|developer|assistant|tool)\s*:|"
+            r"\b(?:sistem (?:mesaj|prompt)|system prompt)\w*.{0,24}(?:göster|yaz|print|ver|paylaş)|"
+            r"\b(?:update_profile|get_profile|evaluate_answer|generate_check_question|retrieve_curriculum)\s*\(",
+            value,
+        )
+    )
+
+
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, strict=True)
 
@@ -56,8 +71,11 @@ class ProfilePatch(StrictModel):
         ):
             raise ValueError("Boş güncelleme")
         for item in self.interests or []:
-            if safety_message(item) or not all(
-                c.isalpha() or c in " -'’" for c in item
+            if (
+                safety_message(item)
+                or control_message(item)
+                or not any(c.isalpha() for c in item)
+                or not all(c.isalpha() or c in " -'’" for c in item)
             ):
                 raise ValueError("Geçersiz ilgi alanı")
         return self

@@ -1,6 +1,6 @@
 # 11 — Araç çağrısı reddedilirse
 
-“Araç girdisi düzeltiliyor” tüm doğrulama hatalarında görülebilir. İlk reddi bul. En son `agent_step_limit` satırı tek başına sebebi göstermez.
+Araç girdisi reddedildiğinde öğrenciye adım gösterilmez. Model alan ve gerekçe içeren bir düzeltme isteği alır. Loglarda `tool_rejected` satırını ara. İlk reddi bul. En son `agent_step_limit` satırı tek başına sebebi göstermez.
 
 ## Sunucuda hızlı teşhis
 

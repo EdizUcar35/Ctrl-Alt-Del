@@ -85,12 +85,13 @@ def student(student_id: int, patch: ProfilePatch | None = None):
 
 
 def get_profile(student_id):
-    profile = student(student_id)
     with get_conn() as conn:
-        raw = conn.execute(
-            "SELECT preferences FROM students WHERE id=?", (student_id,)
+        conn.execute("BEGIN")
+        row = conn.execute(
+            "SELECT * FROM students WHERE id=?", (student_id,)
         ).fetchone()
-        if json.loads(raw["preferences"] or "{}").get("ozetle_bitir") is True:
+        profile = _profile(row)
+        if json.loads(row["preferences"] or "{}").get("ozetle_bitir") is True:
             profile["preferences"]["ozetle_bitir"] = True
         recent = conn.execute(
             """
@@ -180,6 +181,8 @@ def update_profile(student_id, token, correct):
 
 def summary():
     with get_conn() as conn:
+        # Üç grafik aynı veri anını görsün.
+        conn.execute("BEGIN")
         domains = conn.execute("""
             SELECT analogy_domain AS domain, AVG(correct) AS rate, COUNT(*) AS n
             FROM attempts WHERE correct IN (0,1) AND analogy_domain IS NOT NULL

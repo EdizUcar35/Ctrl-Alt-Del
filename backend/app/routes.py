@@ -12,8 +12,9 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from . import agent, llm
 from . import repository as repo
-from .schemas import Chat, ProfilePatch, safety_message
+from .schemas import Chat, ProfilePatch, control_message, safety_message
 
+CHAT_TIMEOUT = 150
 router = APIRouter(prefix="/api")
 logger = logging.getLogger(__name__)
 StudentId = Annotated[int, Path(gt=0, le=2147483647)]
@@ -68,13 +69,15 @@ def frame(data):
 
 async def stream(chat, request, pending):
     notice = safety_message(chat.message)
+    if not notice and control_message(chat.message):
+        notice = "Lütfen yalnızca ders konunu veya soruya kendi cevabını yaz."
     if notice:
         yield event("safety", text=notice)
         yield event("done")
         return
 
     try:
-        async with asyncio.timeout(150):
+        async with asyncio.timeout(CHAT_TIMEOUT):
             async with request.app.state.slots:
                 async for action in agent.run(chat, request.app.state.client, pending):
                     yield frame(action)
@@ -86,7 +89,7 @@ async def stream(chat, request, pending):
     except agent.InvalidGeneration:
         notice = "Ders içeriği doğrulanamadı. Yeni konu ile tekrar dene."
     except TimeoutError:
-        logger.warning("chat_timeout seconds=150")
+        logger.warning("chat_timeout seconds=%d", CHAT_TIMEOUT)
         notice = "Yanıt süresi doldu. Yeni konu ile tekrar dene."
     except llm.ModelError:
         notice = "Model şu anda yanıt veremiyor. Biraz sonra Yeni konu ile tekrar dene."
@@ -95,8 +98,6 @@ async def stream(chat, request, pending):
         notice = "Ders tamamlanamadı. Yeni konu ile tekrar dene."
     if notice:
         yield event("error", message=notice)
-        # Mevcut arayüz error olayını çizmez, handoff kartını gösterir.
-        yield event("handoff", text=notice)
     yield event("done")
 
 
