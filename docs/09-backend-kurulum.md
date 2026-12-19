@@ -48,7 +48,7 @@ $env:DB_PATH = '../data/app.db'
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
 ```
 
-`-B` bytecode yazmayı kapatır. `unittest discover` testleri bulur. `-s tests` dizini seçer, `-v` her testin sonucunu gösterir. Node.js kuruluysa 45 test çalışır. Node.js yoksa frontend akış testi atlanır. [İkinci tur kontrolleri](10-ikinci-tur.md) bu testi açıklar. Testler gerçek model kotası harcamaz. Her test ayrı geçici veritabanı kullanır. Sağlayıcı HTTP yanıtları yalnız testlerde taklit edilir.
+`-B` bytecode yazmayı kapatır. `unittest discover` testleri bulur. `-s tests` dizini seçer, `-v` her testin sonucunu gösterir. Node.js kuruluysa 47 test çalışır. Node.js yoksa frontend akış testi atlanır. [İkinci tur kontrolleri](10-ikinci-tur.md) bu testi açıklar. Testler gerçek model kotası harcamaz. Her test ayrı geçici veritabanı kullanır. Sağlayıcı HTTP yanıtları yalnız testlerde taklit edilir.
 
 ## 4. Linux sunucuda güncelleme
 
@@ -78,6 +78,12 @@ curl -fsS http://localhost/api/teacher/summary
 - `.env` güncellenirse `docker compose up -d --force-recreate backend web` servisleri yeni ayarlarla yeniden oluşturur. Veritabanı bağlanan `./data` klasöründe kalır.
 
 ## 5. Gerçek model testi
+
+### Yaş profilleri için canlı prova
+
+Yeni profiller yalnız boş öğrenci tablosuna eklenir. Mevcut demo verisini korumak için Ediz yayın öncesi yedeği ve doğru ortamı kontrol eder. Sunucuda yeni imaj ve temiz demo veritabanı hazır olduğunda `GET /api/students` dört profil döndürmeli. Sınıf değerleri Deniz 11, Elif 8, Can 14 ve Ada 3 olmalı.
+
+Ada ve Can ile ayrı ayrı “Dirseğim bir yükü nasıl kaldırıyor?” diye sor. Ada için günlük örnek, en fazla on kelimelik cümleler ve tek adım beklenir. Can için tork veya moment kolu gibi kavramlar ve bir analiz sorusu beklenir. Bir yanlış cevap gönder. İpucu doğru cevabı açıklamamalı. Elif için terimler ilk kullanımda açıklanmalı, Deniz için gerekçe istenmeli. Bunlar modele verilen talimatlardır. Otomatik testler talimatın doğru sınıfa gittiğini denetler. Üretilen dil canlı provada değerlendirilir.
 
 [Çok turlu doğrulama ve beklenen sonuçlar](12-final.md)
 

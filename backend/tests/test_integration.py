@@ -709,3 +709,50 @@ class IntegrationTests(unittest.TestCase):
             self.assertIn("yönlendirme", output.call_args.args[0])
         self.assertEqual(db.DB_PATH, original)
         self.assertFalse(repo.history(1))
+
+    def test_grade_boundaries(self):
+        from app.agent import teaching_prompt
+
+        for grades, marker in [
+            ((1, 4), "en fazla 10 kelime"),
+            ((5, 8), "LGS"),
+            ((9, 12), "YKS"),
+            ((13, 14), "moment kolu"),
+        ]:
+            for grade in grades:
+                self.assertIn(marker, teaching_prompt(grade))
+        self.assertIn("Sınıf bilinmiyor", teaching_prompt(None))
+
+    def test_grade_follows_student_through_feedback_and_retry(self):
+        def draft(domain, example):
+            args = json.loads(lesson(example)["function"]["arguments"])
+            args["analogy_domain"] = domain
+            return [call("generate_check_question", **args)]
+
+        for student, grade, marker in [
+            (4, 3, "Teknik terim kullanma"),
+            (3, 14, "moment kolu"),
+            (2, 8, "LGS"),
+            (1, 11, "YKS"),
+        ]:
+            with self.subTest(grade=grade):
+                self.requests.clear()
+                first, second = repo.student(student)["interests"][:2]
+                self.responses = (
+                    [start("fizik")[0], draft(first, "fizik")]
+                    + answer(False)
+                    + [start("robotik")[0], draft(second, "robotik")]
+                )
+                events = self.chat(student=student)
+                retry = self.chat(
+                    events[-2]["session_id"], "Bilmiyorum", student=student
+                )
+                self.assertEqual(retry[-2]["type"], "check_question")
+                self.assertEqual(len(self.requests), 6)
+                for request in self.requests:
+                    prompt = request["messages"][0]["content"]
+                    self.assertIn(f"öğrencinin sınıfı: {grade}", prompt)
+                    self.assertIn(marker, prompt)
+                    self.assertIn("tek ipucu ver", prompt)
+                    if grade == 3:
+                        self.assertNotIn("moment kolu", prompt)

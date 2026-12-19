@@ -67,7 +67,7 @@ def frame(data):
     return "data: " + json.dumps(data, ensure_ascii=False) + "\n\n"
 
 
-async def stream(chat, request, pending):
+async def stream(chat, request, pending, grade):
     notice = safety_message(chat.message)
     if not notice and control_message(chat.message):
         notice = "Lütfen yalnızca ders konunu veya soruya kendi cevabını yaz."
@@ -79,7 +79,9 @@ async def stream(chat, request, pending):
     try:
         async with asyncio.timeout(CHAT_TIMEOUT):
             async with request.app.state.slots:
-                async for action in agent.run(chat, request.app.state.client, pending):
+                async for action in agent.run(
+                    chat, request.app.state.client, pending, grade=grade
+                ):
                     yield frame(action)
     except llm.NotConfigured:
         logger.warning("model_not_configured")
@@ -107,7 +109,7 @@ async def stream(chat, request, pending):
     responses={200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}}},
 )
 def chat_endpoint(chat: Chat, request: Request):
-    student(chat.student_id)
+    grade = student(chat.student_id)["grade"]
     pending = None
     if chat.session_id and not safety_message(chat.message):
         pending = repo.pending(chat.student_id, chat.session_id)
@@ -116,7 +118,7 @@ def chat_endpoint(chat: Chat, request: Request):
                 404, "Aktif soru bulunamadı. Yeni konu ile tekrar başla."
             )
     return StreamingResponse(
-        stream(chat, request, pending),
+        stream(chat, request, pending, grade),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )

@@ -50,7 +50,7 @@ def validate_lesson(lesson: Lesson, previous: Lesson | None):
     if "?" in lesson.text or _repeats(lesson.question, lesson.text):
         raise LessonIssue(
             "text alanında soru sormadan benzetmeyi ve nedenini açıkla. "
-            "question için anlatımdan farklı bir olay seç ve öğrenciden gerekçe iste."
+            "question için anlatımdan farklı bir olay seç ve sınıf düzeyine uygun bir soru sor."
         )
     if re.search(r"\b(?:mi|mu|mü)(?:dir|dur|dür)?$", _words(lesson.question)):
         raise LessonIssue("Evet/hayır yerine farklı bir olayda sonucu ve nedenini sor.")
@@ -87,5 +87,5 @@ def validate_feedback(review: Evaluation):
     }:
         raise LessonIssue(
             "note alanında öğrencinin açıklamasını ölçütle karşılaştır. Yanlış fikri "
-            "müfredattaki olguyla gerekçeli düzelt. Yalnızca bir etiket verme."
+            "müfredattan tek bir ipucuyla ele al. Yalnızca bir etiket verme."
         )

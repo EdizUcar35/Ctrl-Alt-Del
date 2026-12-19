@@ -26,6 +26,7 @@ async def check(three_wrong=False):
 
 
 async def _exercise(client, three_wrong):
+    grade = repository.student(1)["grade"]
     token = None
     domains = set()
     for turn in range(4 if three_wrong else 1):
@@ -38,7 +39,7 @@ async def _exercise(client, three_wrong):
         )
         pending = repository.pending(1, token) if token else None
         async with asyncio.timeout(150):
-            events = [e async for e in agent.run(chat, client, pending)]
+            events = [e async for e in agent.run(chat, client, pending, grade=grade)]
         calls = [e["name"] for e in events if e["type"] == "tool_call"]
         print("Tur", turn + 1, *calls)
         if turn:

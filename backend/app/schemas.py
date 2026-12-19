@@ -103,7 +103,7 @@ class Lesson(StrictModel):
     question: str = Field(
         min_length=5,
         max_length=450,
-        description="Farklı bir olayda uygulama ve gerekçe isteyen tek yeni soru.",
+        description="Farklı bir olayda sınıf düzeyine uygun tek uygulama sorusu.",
     )
     rubric: str = Field(min_length=3, max_length=500)
 
@@ -113,5 +113,5 @@ class Evaluation(StrictModel):
     note: str = Field(
         min_length=3,
         max_length=500,
-        description="Yanıtı gerekçelendir. Varsa müfredattaki kavram yanılgısını açıkça düzelt.",
+        description="Yanlışta kavram yanılgısını ele alan tek ipucu ver, cevabı açıklama.",
     )
