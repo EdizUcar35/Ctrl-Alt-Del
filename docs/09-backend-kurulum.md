@@ -48,7 +48,7 @@ $env:DB_PATH = '../data/app.db'
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
 ```
 
-`-B` bytecode yazmayı kapatır. `unittest discover` testleri bulur. `-s tests` dizini seçer, `-v` her testin sonucunu gösterir. Node.js kuruluysa 31 test çalışır. Node.js yoksa frontend akış testi atlanır. [İkinci tur kontrolleri](10-ikinci-tur.md) bu testi açıklar. Testler gerçek model kotası harcamaz. Her test ayrı geçici veritabanı kullanır. Sağlayıcı HTTP yanıtları yalnız testlerde taklit edilir.
+`-B` bytecode yazmayı kapatır. `unittest discover` testleri bulur. `-s tests` dizini seçer, `-v` her testin sonucunu gösterir. Node.js kuruluysa 36 test çalışır. Node.js yoksa frontend akış testi atlanır. [İkinci tur kontrolleri](10-ikinci-tur.md) bu testi açıklar. Testler gerçek model kotası harcamaz. Her test ayrı geçici veritabanı kullanır. Sağlayıcı HTTP yanıtları yalnız testlerde taklit edilir.
 
 ## 4. Linux sunucuda güncelleme
 
@@ -86,6 +86,8 @@ docker compose exec -T backend python -m app.check_model
 Bu komut gerçek API kotasını kullanır. [Kontrol modülü](../backend/app/check_model.py) sentetik veriyle bir ders başlatır, araçları çağırır ve sorunun geçici SQLite dosyasına kaydedildiğini kontrol eder. Sınıf istatistiklerini değiştirmez. Sonrasında gerçek ekranda bir yanlış, bir doğru cevapla değerlendirmeyi doğrula. Vite geliştirme ortamında `VITE_USE_MOCK` true olmamalı.
 
 ## 6. Sorun giderme ve sınırlar
+
+[Araç reddi ve sağlayıcı hata kayıtlarını inceleme](11-arac-hatalari.md)
 
 | Belirti | Kontrol |
 |---|---|

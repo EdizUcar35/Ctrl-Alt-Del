@@ -18,7 +18,7 @@ from app import repository as repo
 from app.curriculum import retrieve_curriculum
 from app.limits import RequestLimits
 from app.quality import evaluate_answer
-from app.schemas import Evaluation
+from app.schemas import Evaluation, Lesson
 
 CONCEPT = "Eklem çeşitleri"
 
@@ -432,3 +432,99 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(events[-2]["type"], "check_question")
         self.assertIn("Topu", events[-2]["question"])
         self.assertEqual(len(repo.history(1)), 1)
+
+    def test_three_invalid_calls_receive_precise_feedback_then_recover(self):
+        secret = "NOT_FOR_LOGS"
+        bad_json = lesson("fizik")
+        bad_json["function"]["arguments"] = '{"text":"unfinished'
+        invalid = lesson("fizik")
+        params = json.loads(invalid["function"]["arguments"])
+        params["concept"] = "unknown"
+        invalid["function"]["arguments"] = json.dumps(params)
+        self.responses = start("fizik")[:1] + [
+            [lesson("fizik", text=secret + "a" * 3001, limit="x" * 801)],
+            [bad_json],
+            [invalid],
+            [lesson("fizik")],
+        ]
+        with self.assertLogs("app.agent", level="WARNING") as logs:
+            events = self.chat(text=secret)
+        self.assertEqual(events[-2]["type"], "check_question")
+        self.assertEqual(len(logs.output), 3)
+        self.assertNotIn(secret, str(logs.output))
+        self.assertNotIn("unfinished", str(logs.output))
+        self.assertNotIn("string_too_long", str(events))
+        self.assertIn("tool=generate_check_question", logs.output[0])
+        self.assertIn("invalid_json", logs.output[1])
+        self.assertIn("not_in_enum", logs.output[2])
+        feedback = json.loads(self.requests[2]["messages"][-1]["content"])["error"]
+        self.assertEqual([d["field"] for d in feedback], ["text", "limit"])
+        self.assertEqual(feedback[0]["length"], len(secret) + 3001)
+        self.assertIn("3000", feedback[0]["message"])
+        self.assertIn("800", feedback[1]["message"])
+        self.assertNotIn(secret, str(feedback))
+
+    def test_long_valid_content_and_object_arguments(self):
+        draft = lesson("fizik", text="a" * 3000, limit="b" * 800)
+        args = json.loads(draft["function"]["arguments"])
+        self.assertEqual(
+            len(Lesson.model_validate({**args, "concept": "a" * 150}).concept), 150
+        )
+        args["analogy_domain"] = "FİZİK"
+        args["concept"] = "EKLEM ÇEŞİTLERİ"
+        draft["function"]["arguments"] = args
+        self.responses = start("fizik")[:1] + [[draft]]
+        events = self.chat()
+        self.assertEqual(events[-3]["analogy_domain"], "fizik")
+        self.assertEqual(len(events[-3]["text"]), 3000)
+        self.assertEqual(len(events[-3]["limit"]), 800)
+        schema = self.requests[1]["tools"][0]["function"]["parameters"]["properties"]
+        self.assertIn("3000", schema["text"]["description"])
+        self.assertIn("800", schema["limit"]["description"])
+
+    def test_private_errors_and_evaluation_retry(self):
+        wrong = call(
+            "evaluate_answer",
+            correct="false",
+            note="private answer",
+            secret_key="private",
+        )
+        self.responses = start("fizik") + [[wrong]] + answer(True)
+        token = self.chat()[-2]["session_id"]
+        with self.assertLogs("app.agent", level="WARNING") as logs:
+            events = self.chat(token, "özel öğrenci yanıtı")
+        self.assertTrue(events[-2]["correct"])
+        self.assertEqual(len(repo.history(1)), 1)
+        self.assertIn("bool_type", str(logs.output))
+        self.assertIn("extra_forbidden", str(logs.output))
+        for private in (
+            "private",
+            "secret_key",
+            "özel öğrenci yanıtı",
+            token,
+            "test-only",
+        ):
+            self.assertNotIn(private, str(logs.output))
+
+    def test_limit_returns_specific_error(self):
+        self.responses = [[call("get_profile", student_id=1)]] * 8
+        with self.assertLogs("app.agent", level="WARNING") as logs:
+            events = self.chat()
+        self.assertIn("agent_step_limit", logs.output[-1])
+        self.assertIn("doğrulanamadı", events[-3]["message"])
+
+    def test_truncated_completion_retries_once_with_more_tokens(self):
+        async def truncated(url, **options):
+            self.requests.append(options["json"]["max_tokens"])
+            return httpx.Response(
+                200, json={"choices": [{"finish_reason": "length", "message": {}}]}
+            )
+
+        with (
+            patch.object(main.app.state.client, "post", truncated),
+            self.assertLogs("app.llm", level="WARNING") as logs,
+        ):
+            events = self.chat()
+        self.assertEqual(self.requests, [2048, 4096])
+        self.assertEqual(events[-3]["type"], "error")
+        self.assertIn("provider_output_truncated", logs.output[0])

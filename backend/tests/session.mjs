@@ -8,9 +8,10 @@ const events = JSON.parse(readFileSync(0, 'utf8'))
 const source = readFileSync(new URL('../../frontend/src/useAgentStream.js', import.meta.url), 'utf8')
 const hook = new SourceTextModule(source)
 const imports = {
-  react: 'export const useCallback = fn => fn, useRef = current => ({current}), useState = initial => [initial, () => {}]',
-  './api.js': 'export const MOCK = false',
+  react: 'export const useEffect = () => {}, useCallback = fn => fn, useRef = current => ({current}), useState = initial => [initial, () => {}]',
+  './api.js': 'export const MOCK = false, responseError = async () => "http error"',
   './mock.js': 'export {}',
+  './streamProtocol.mjs': readFileSync(new URL('../../frontend/src/streamProtocol.mjs', import.meta.url), 'utf8'),
 }
 await hook.link(name => new SourceTextModule(imports[name]))
 await hook.evaluate()
@@ -27,7 +28,7 @@ globalThis.fetch = async (url, options) => {
       for (let i = 0; i < bytes.length; i += 7) controller.enqueue(bytes.slice(i, i + 7))
       controller.close()
     }
-  }))
+  }), {headers: {'Content-Type': 'text/event-stream'}})
 }
 
 const {send} = hook.namespace.useAgentStream(1)

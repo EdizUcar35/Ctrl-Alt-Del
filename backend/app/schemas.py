@@ -70,16 +70,16 @@ class Chat(StrictModel):
 
 
 class Lesson(StrictModel):
-    concept: str = Field(min_length=2, max_length=80)
+    concept: str = Field(min_length=2, max_length=150)
     analogy_domain: str = Field(min_length=2, max_length=50)
     text: str = Field(
         min_length=20,
-        max_length=1800,
+        max_length=3000,
         description="Soru içermeyen, seçilen alana özgü somut analojili anlatım.",
     )
     limit: str = Field(
         min_length=5,
-        max_length=500,
+        max_length=800,
         description="Açıklamayla tutarlı somut bir biyolojik fark.",
     )
     question: str = Field(

@@ -79,10 +79,16 @@ async def stream(chat, request, pending):
                 async for action in agent.run(chat, request.app.state.client, pending):
                     yield frame(action)
     except llm.NotConfigured:
+        logger.warning("model_not_configured")
         notice = "Model bağlantısı henüz yapılandırılmadı. Lütfen öğretmenine bildir."
     except repo.AlreadyAnswered:
         notice = "Bu soru zaten yanıtlandı. Yeni konu ile tekrar başlayabilirsin."
-    except (TimeoutError, llm.ModelError):
+    except agent.InvalidGeneration:
+        notice = "Ders içeriği doğrulanamadı. Yeni konu ile tekrar dene."
+    except TimeoutError:
+        logger.warning("chat_timeout seconds=150")
+        notice = "Yanıt süresi doldu. Yeni konu ile tekrar dene."
+    except llm.ModelError:
         notice = "Model şu anda yanıt veremiyor. Biraz sonra Yeni konu ile tekrar dene."
     except Exception as exc:  # noqa: BLE001 - SSE başladıktan sonra hatayı güvenli bir olayla bitir.
         logger.error("Chat failed (%s)", type(exc).__name__)

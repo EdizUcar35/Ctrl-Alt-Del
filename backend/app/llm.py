@@ -1,9 +1,12 @@
 """OpenAI uyumlu sağlayıcı. Hata gövdeleri, anahtarlar ve istemler loglanmaz."""
 
 import asyncio
+import logging
 import os
 
 import httpx
+
+logger = logging.getLogger(__name__)
 
 
 class ModelError(Exception):
@@ -56,16 +59,39 @@ async def complete(client, messages, tools):
             )
             if response.is_success:
                 try:
-                    result = response.json()["choices"][0]["message"]
+                    choice = response.json()["choices"][0]
+                    if choice.get("finish_reason") in ("length", "max_tokens"):
+                        logger.warning(
+                            "provider_output_truncated max_tokens=%d retry=%d",
+                            payload["max_tokens"],
+                            retry,
+                        )
+                        if payload["max_tokens"] == 2048 and retry < 3:
+                            payload["max_tokens"] = 4096
+                            continue
+                        raise ModelError
+                    result = choice["message"]
                     if isinstance(result, dict):
                         return result
-                except (ValueError, KeyError, IndexError, TypeError):
+                except (ValueError, KeyError, IndexError, TypeError, AttributeError):
                     pass
+                logger.warning(
+                    "invalid_provider_response status=%d", response.status_code
+                )
                 raise ModelError
+            logger.warning(
+                "provider_http_error status=%d attempt=%d",
+                response.status_code,
+                retry + 1,
+            )
             if response.status_code not in (408, 429, 500, 502, 503, 504):
                 raise ModelError
-        except httpx.TransportError:
-            pass
+        except httpx.TransportError as exc:
+            logger.warning(
+                "provider_transport_error type=%s attempt=%d",
+                type(exc).__name__,
+                retry + 1,
+            )
         if retry < 3:
             await asyncio.sleep(2**retry)
     raise ModelError
