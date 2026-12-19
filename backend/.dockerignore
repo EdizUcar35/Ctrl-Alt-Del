@@ -4,7 +4,9 @@ __pycache__
 **/__pycache__
 *.pyc
 tests
-data
+/data
+!app/data/
+!app/data/*.json
 .env
 .env.*
 *.db

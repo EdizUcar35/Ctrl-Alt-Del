@@ -1,8 +1,9 @@
 """SQLite bağlantısı ve tablo kurulumu (ADR-0005)."""
-from collections.abc import Iterator
-from contextlib import closing, contextmanager
+
 import os
 import sqlite3
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 DB_PATH = os.getenv("DB_PATH", "/app/data/app.db")
@@ -48,12 +49,38 @@ def init_db() -> None:
         # WAL dosyada kalıcıdır. Her istekte tekrar kip değiştirmeyiz.
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA)
+        # Eski kurulumlarda CREATE TABLE tek başına sütun eklemez.
+        conn.execute("BEGIN IMMEDIATE")
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(attempts)")}
+        if "concept" not in columns:
+            conn.execute("ALTER TABLE attempts ADD COLUMN concept TEXT")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS questions (
+                token TEXT PRIMARY KEY,
+                student_id INTEGER NOT NULL REFERENCES students(id),
+                lesson TEXT NOT NULL,
+                try_number INTEGER NOT NULL,
+                domains TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS attempts_student ON attempts(student_id, id)"
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS questions_time ON questions(created_at)"
+        )
+        conn.execute(
+            "DELETE FROM questions WHERE created_at <= datetime('now','-1 day')"
+        )
 
 
-def has_tables(conn: sqlite3.Connection, first: str, second: str) -> bool:
+def has_tables(conn: sqlite3.Connection, *names: str) -> bool:
     """Tablo adlarını SQL koduna katmadan şema kayıtlarını kontrol et."""
-    rows = conn.execute(
-        "SELECT name FROM sqlite_schema WHERE type = 'table' AND name IN (?, ?)",
-        (first, second),
+    return all(
+        conn.execute(
+            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?", (name,)
+        ).fetchone()
+        is not None
+        for name in names
     )
-    return {row["name"] for row in rows} == {first, second}
