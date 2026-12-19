@@ -204,3 +204,7 @@ button:disabled { cursor: not-allowed; opacity: .56; }
 /* Keep size controls aligned with the age-adjusted navigation. */
 :root[data-age="cocuk"] .app-nav :is(.theme-toggle, .a11y-toggle) { height: 52px; }
 @media (max-width: 600px) { :root[data-large="true"] .app-nav, :root[data-age="cocuk"] .app-nav { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+.stepwise-progress { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: .8rem; margin-bottom: 12px; }
+.stepwise-progress progress { flex: 1 1 100px; min-width: 0; height: 10px; accent-color: var(--color-brand); }
+.stepwise-parts { display: grid; gap: 10px; overflow-wrap: anywhere; }
+.stepwise-next { display: inline-block; margin: 10px 8px 0 0; }

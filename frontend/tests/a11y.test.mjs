@@ -23,3 +23,10 @@ test('Four age groups and their labels match the roadmap', async () => {
   assert.deepEqual((await students()).map(s=>s.grade),[3,8,11,14])
   assert.equal(ageGroup(null),'default'); assert.equal(learningCopy(14).question,'Kavram kontrolü')
 })
+import { splitSentences } from '../src/sentences.mjs'
+test('Stepwise display preserves all sentence text and handles empty input', () => {
+  assert.deepEqual(splitSentences('Kol döner. Dirsek destek noktasıdır! Nasıl?'), ['Kol döner.','Dirsek destek noktasıdır!','Nasıl?'])
+  assert.deepEqual(splitSentences('   '),[])
+  assert.deepEqual(splitSentences(null),[])
+  assert.equal(splitSentences('Kuvvet 2.5 N.').join(' '),'Kuvvet 2.5 N.')
+})

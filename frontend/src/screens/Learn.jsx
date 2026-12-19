@@ -4,6 +4,7 @@ import { agentSteps } from '../streamProtocol.mjs'
 import { useA11y } from '../a11y.jsx'
 import Speak, { canSpeak, stopSpeech } from '../Speak.jsx'
 import { learningCopy } from '../ageProfiles.mjs'
+import StepwiseText from '../StepwiseText.jsx'
 
 const STEP = {
   get_profile: 'Profilin okunuyor', retrieve_curriculum: 'Konunun kazanımları getiriliyor',
@@ -83,8 +84,9 @@ export default function Learn({ student, active = true, onBusy, onSwitch }) {
   )
 }
 function Bubble({ e, copy }) {
+  const { prefs } = useA11y()
   if (e.type === 'user') return <div className="user-bubble"><p className="bubble-label">Sen</p><p>{e.text}</p></div>
-  if (e.type === 'explanation') return <article className="panel explanation"><p className="eyebrow">Analoji ile anlatım</p><h3>{e.analogy_domain || 'Konu anlatımı'}</h3><p className="message-text">{e.text}</p><Speak text={e.text} />{e.limit && <div className="analogy-limit"><strong>Analoji burada ayrılıyor</strong><p>{e.limit}</p><Speak text={e.limit} /></div>}</article>
+  if (e.type === 'explanation') return <article className="panel explanation"><p className="eyebrow">Analoji ile anlatım</p><h3>{e.analogy_domain || 'Konu anlatımı'}</h3>{prefs.stepwise ? <StepwiseText key={e.text} text={e.text} /> : <><p className="message-text">{e.text}</p><Speak text={e.text} /></>}{e.limit && <div className="analogy-limit"><strong>Analoji burada ayrılıyor</strong><p>{e.limit}</p><Speak text={e.limit} /></div>}</article>
   if (e.type === 'check_question') return <article className="question-card"><p className="eyebrow">{copy.question}</p><h3>{e.question}</h3><Speak text={e.question} /></article>
   if (e.type === 'evaluation') return <div className={`notice ${e.correct ? 'notice-good' : 'notice-warn'}`}><strong>{e.correct ? 'Doğru cevap.' : copy.wrong}</strong><p>{e.note}</p><Speak text={e.note} /></div>
   if (e.type === 'safety' || e.type === 'handoff') return <div role="alert" className="notice"><strong>{e.type === 'safety' ? 'Derse ara verelim' : 'Yönlendirme'}</strong><p>{e.text}</p></div>

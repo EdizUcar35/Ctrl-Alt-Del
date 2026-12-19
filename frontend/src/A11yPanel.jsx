@@ -4,6 +4,7 @@ const OPTIONS = [
   ['readable', 'Okunaklı yazı', 'Harf ve kelime aralıklarını açar, satırları daha rahat okunur yapar.'],
   ['large', 'Büyük yazı', 'Yazıları %25 büyütür.'],
   ['tts', 'Sesli oku', 'Metinlerin yanında Dinle düğmesi gösterir.'],
+  ['stepwise', 'Adım adım göster', 'Anlatımı küçük parçalar hâlinde açar.'],
   ['calm', 'Sakin görünüm', 'Hareketi azaltır ve agent adımlarını daraltır.'],
 ]
 export default function A11yPanel({ student }) {
