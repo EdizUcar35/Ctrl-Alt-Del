@@ -7,7 +7,7 @@
 
 ## Test / Demo Hesabı
 
-Giriş gerekmiyor. Açılış ekranında üç sentetik demo öğrencisinden biri (Deniz, Elif, Can) seçilir.
+Giriş gerekmiyor. Açılış ekranında dört sentetik demo öğrencisinden biri (Ada, Elif, Deniz, Can) seçilir.
 
 ## Problem ve Çözüm
 
@@ -59,7 +59,7 @@ Sunucu kurulumu adım adım: [docs/DEPLOY.md](docs/DEPLOY.md)
 
 ## Bilinen Kısıtlar (varsa)
 
-- Demo tek bir konu (Destek ve Hareket Sistemi) ve üç sentetik öğrenci profiliyle çalışır; gerçek öğrenci verisi kullanılmaz.
+- Demo tek bir konu (Destek ve Hareket Sistemi) ve dört sentetik öğrenci profiliyle çalışır; gerçek öğrenci verisi kullanılmaz.
 - Bilinçli olarak hiçbir tanı/klinik veri toplanmaz; BEP raporları ve öğretmen değerlendirmeleri yol haritasındadır.
 - Organizasyonun Claude Haiku 5.5 anahtarı bağlandı ve çalıştı, ancak Haiku tek adımda birden fazla araç çağırdığı için değerlendirme adımı şema doğrulamasına takıldı; demo bu nedenle Gemini 3.5 Flash-Lite ile yapılır. Geçiş yalnızca `.env` değişikliğidir.
 - LLM ücretsiz katmanda çalıştığı için yoğun anlarda gecikme veya geçici "model yanıt veremiyor" mesajı görülebilir; uygulama bu durumda çökmeden kullanıcıyı bilgilendirir.

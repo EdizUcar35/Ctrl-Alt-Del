@@ -28,11 +28,12 @@ def seed():
             return
         for item in json.loads(SEED_FILE.read_text(encoding="utf-8")):
             conn.execute(
-                "INSERT INTO students(name,grade,interests,preferences) VALUES (?,?,?,?)",
+                "INSERT INTO students(name,grade,interests,self_description,preferences) VALUES (?,?,?,?,?)",
                 (
                     item["name"],
                     item["grade"],
                     json.dumps(item["interests"]),
+                    item["self_description"],
                     json.dumps(item["preferences"]),
                 ),
             )

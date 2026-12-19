@@ -4,7 +4,7 @@ Bu sürüm [frontend sözleşmesini](../frontend/README.md) uygular. Önce [kuru
 
 ## Kodda nereden başlamalı?
 
-1. [main.py](../backend/app/main.py) uygulama açılışında veritabanını hazırlar, boşsa üç sentetik öğrenci ekler ve ortak HTTP istemcisini açar.
+1. [main.py](../backend/app/main.py) uygulama açılışında veritabanını hazırlar, boşsa dört sentetik öğrenci (Deniz 11, Elif 8, Can 14, Ada 3) ekler ve ortak HTTP istemcisini açar.
 2. [db.py](../backend/app/db.py) önceki tabloları korur. Eksik olan `attempts.concept` sütununu ekler ve aktif sorular için `questions` tablosunu oluşturur. Bağlantı başına yabancı anahtarlar açıktır. WAL, başlangıçta ayarlanır.
 3. [repository.py](../backend/app/repository.py) tüm değişken SQL değerlerini parametre olarak bağlar. Öğrenci profilleri [seed_students.json](../backend/app/data/seed_students.json) dosyasından gelir. `sesli_okuma` arayüze `sesli_okunsun` olarak döner. Kullanıcı ayarları yeniden başlatmada üzerine yazılmaz.
 4. [schemas.py](../backend/app/schemas.py) sınırları ve izin verilen alanları tanımlar. [routes.py](../backend/app/routes.py) HTTP isteklerini alır. [limits.py](../backend/app/limits.py) POST ve PATCH gövdelerini 16 KiB ile sınırlar.

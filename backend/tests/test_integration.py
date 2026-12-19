@@ -198,10 +198,34 @@ class IntegrationTests(unittest.TestCase):
 
     def test_profiles_and_preferences(self):
         profiles = self.client.get("/api/students").json()
-        self.assertEqual(len(profiles), 3)
-        self.assertTrue(profiles[1]["preferences"]["sesli_okunsun"])
-        self.assertEqual(profiles[0]["grade"], 11)
-        self.assertTrue(repo.get_profile(3)["preferences"]["ozetle_bitir"])
+        self.assertEqual(
+            [(p["name"], p["grade"]) for p in profiles],
+            [
+                ("Deniz (demo)", 11),
+                ("Elif (demo)", 8),
+                ("Can (demo)", 14),
+                ("Ada (demo)", 3),
+            ],
+        )
+        for profile in profiles:
+            grade = profile["grade"]
+            self.assertEqual(
+                profile["preferences"],
+                {
+                    "kisa_parcalar": grade != 14,
+                    "ornekle_basla": grade != 14,
+                    "sesli_okunsun": grade == 3,
+                },
+            )
+            self.assertNotIn("self_description", profile)
+            self.assertNotIn("self_description", repo.get_profile(profile["id"]))
+        with db.get_conn() as conn:
+            self.assertEqual(
+                conn.execute(
+                    "SELECT COUNT(*) FROM students WHERE length(self_description)>0"
+                ).fetchone()[0],
+                4,
+            )
         url = "/api/students/1"
         result = self.client.patch(
             url,
